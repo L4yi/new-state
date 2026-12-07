@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import {
-  CheckCircle2, XCircle, Clock, CreditCard, Building2, Check, X,
-  ShieldCheck, Loader2, FileText, UserCheck, Search, Filter, AlertCircle, Megaphone
+  CheckCircle2, XCircle, Clock, CreditCard, Check, X,
+  Loader2, Search, Receipt
 } from 'lucide-react';
 import SuccessModal from './SuccessModal';
+import PortalShell from './PortalShell';
 
 const defaultFeePayments = [
   {
@@ -44,7 +45,7 @@ const defaultFeePayments = [
   },
 ];
 
-export default function BursarDashboard({ data, onApprovePayment, onRejectPayment }) {
+export default function BursarDashboard({ data, onApprovePayment, onRejectPayment, shellProps }) {
   const [filterStatus, setFilterStatus] = useState('All');
   const [searchTerm, setSearchTerm] = useState('');
   const [actionFeedback, setActionFeedback] = useState('');
@@ -57,13 +58,15 @@ export default function BursarDashboard({ data, onApprovePayment, onRejectPaymen
     type: 'success',
   });
 
-  const rawPayments = Array.isArray(data?.feePayments) && data.feePayments.length > 0
-    ? data.feePayments
-    : defaultFeePayments;
+  const rawPayments =
+    Array.isArray(data?.feePayments) && data.feePayments.length > 0
+      ? data.feePayments
+      : defaultFeePayments;
 
   const filteredPayments = rawPayments.filter((p) => {
     const matchesFilter = filterStatus === 'All' || p.status === filterStatus;
-    const matchesSearch = !searchTerm ||
+    const matchesSearch =
+      !searchTerm ||
       p.studentName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       p.studentId?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       p.reference?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -76,6 +79,26 @@ export default function BursarDashboard({ data, onApprovePayment, onRejectPaymen
     .reduce((acc, p) => acc + parseInt(String(p.amount || 0).replace(/[^0-9]/g, '') || 0), 0);
 
   const pendingCount = rawPayments.filter((p) => p.status === 'Pending').length;
+  const approvedCount = rawPayments.filter((p) => p.status === 'Approved').length;
+  const declinedCount = rawPayments.filter((p) => p.status === 'Declined').length;
+
+  const navSections = [
+    {
+      section: 'Fee Ledger',
+      items: [
+        { id: 'All', label: 'All Receipts', icon: Receipt, badge: rawPayments.length },
+        {
+          id: 'Pending',
+          label: 'Pending Review',
+          icon: Clock,
+          badge: pendingCount || null,
+          badgeTone: pendingCount > 0 ? 'alert' : 'default',
+        },
+        { id: 'Approved', label: 'Approved', icon: CheckCircle2, badge: approvedCount || null },
+        { id: 'Declined', label: 'Declined', icon: XCircle, badge: declinedCount || null },
+      ],
+    },
+  ];
 
   const handleApprove = async (payment) => {
     const payId = payment.id || payment.paymentId || payment.reference;
@@ -86,12 +109,12 @@ export default function BursarDashboard({ data, onApprovePayment, onRejectPaymen
       if (onApprovePayment) {
         await onApprovePayment(payId);
       }
-      setActionFeedback(`Payment for ${payment.studentName} (${payment.amount}) approved successfully! Fee clearance issued.`);
+      setActionFeedback(`Payment for ${payment.studentName} (${payment.amount}) approved. Fee clearance issued.`);
       setModalFeedback({
         isOpen: true,
-        title: 'Payment Approved & Cleared!',
-        message: `Official fee clearance issued for ${payment.studentName} (${payment.amount} - ${payment.reference}). Student can now access report cards.`,
-        type: 'success'
+        title: 'Payment Approved & Cleared',
+        message: `Fee clearance issued for ${payment.studentName} (${payment.amount} · ${payment.reference}). Student can now access report cards.`,
+        type: 'success',
       });
       setTimeout(() => setActionFeedback(''), 4500);
     } catch (err) {
@@ -115,8 +138,8 @@ export default function BursarDashboard({ data, onApprovePayment, onRejectPaymen
       setModalFeedback({
         isOpen: true,
         title: 'Payment Record Declined',
-        message: `Payment transfer submission (${payment.reference}) for ${payment.studentName} has been declined.`,
-        type: 'delete'
+        message: `Transfer submission (${payment.reference}) for ${payment.studentName} has been declined.`,
+        type: 'delete',
       });
       setTimeout(() => setActionFeedback(''), 4500);
     } catch (err) {
@@ -127,313 +150,260 @@ export default function BursarDashboard({ data, onApprovePayment, onRejectPaymen
     }
   };
 
+  const pageTitleMap = {
+    All: 'Fee Payment Approvals',
+    Pending: 'Pending Receipt Verifications',
+    Approved: 'Approved Fee Clearances',
+    Declined: 'Declined Transfers',
+  };
+
   return (
-    <div className="space-y-5">
-      {/* Action Notification Banner */}
-      {actionFeedback && (
-        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-300 text-xs font-bold text-emerald-900 flex items-center gap-2.5 shadow-sm animate-fadeIn">
-          <CheckCircle2 className="w-5 h-5 text-green-primary flex-shrink-0" />
-          <span>{actionFeedback}</span>
-        </div>
-      )}
+    <PortalShell
+      {...shellProps}
+      navSections={navSections}
+      activeNavId={filterStatus}
+      onSelectNav={setFilterStatus}
+      pageTitle={pageTitleMap[filterStatus] || 'Fee Payment Approvals'}
+      pageSubtitle="Review student transfer receipts and issue termly fee clearance"
+    >
+      <div className="space-y-6">
+        {actionFeedback && (
+          <div className="px-4 py-3 rounded-xl bg-[#EAF5EF] border border-[#C6E3D3] text-[13px] text-[#06452C] flex items-center gap-2.5">
+            <CheckCircle2 className="w-4 h-4 text-[#0B5D3B] flex-shrink-0" />
+            <span>{actionFeedback}</span>
+          </div>
+        )}
 
-      {/* School Announcements Noticeboard */}
-      {Array.isArray(data?.announcements) && data.announcements.length > 0 && (
-        <div className="bg-emerald-50 border border-emerald-200/80 rounded-2xl p-4 sm:p-5 space-y-2">
-          <div className="flex items-center gap-2 text-green-primary text-xs font-black uppercase tracking-wider">
-            <Megaphone className="w-4 h-4" />
-            <span>Official School Broadcast Circular</span>
-          </div>
-          <h4 className="font-extrabold text-sm text-[#1B2521]">{data.announcements[0].title}</h4>
-          <p className="text-xs text-gray-700 leading-relaxed">{data.announcements[0].content}</p>
-        </div>
-      )}
-
-      {/* Stats Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        <div className="p-4 sm:p-5 rounded-3xl bg-white border border-gray-100 shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Total Revenue Approved</span>
-            <div className="text-xl sm:text-2xl font-black text-green-primary mt-0.5">₦{totalCollected.toLocaleString()}</div>
-          </div>
-          <div className="w-11 h-11 rounded-2xl bg-green-50 flex items-center justify-center text-green-primary flex-shrink-0">
-            <CreditCard className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="p-4 sm:p-5 rounded-3xl bg-white border border-gray-100 shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Pending Approvals</span>
-            <div className="text-xl sm:text-2xl font-black text-amber-600 mt-0.5">{pendingCount} Receipts</div>
-          </div>
-          <div className="w-11 h-11 rounded-2xl bg-amber-50 flex items-center justify-center text-amber-600 flex-shrink-0">
-            <Clock className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="p-4 sm:p-5 rounded-3xl bg-white border border-gray-100 shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Official Bank Account</span>
-            <div className="text-xs sm:text-sm font-black text-[#1B2521] mt-0.5">First Bank: 1029384756</div>
-          </div>
-          <div className="w-11 h-11 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-600 flex-shrink-0">
-            <Building2 className="w-5 h-5" />
-          </div>
-        </div>
-      </div>
-
-      {/* Payment Approval Ledger & Modern Card Feed */}
-      <div className="bg-white rounded-3xl p-4 sm:p-6 border border-gray-100 shadow-sm space-y-4">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
-          <div>
-            <h3 className="font-extrabold text-lg text-[#1B2521]">Fee Payment Approvals</h3>
-            <p className="text-xs text-gray-500">Review student bank transfer receipts and approve or decline clearance</p>
-          </div>
-
-          {/* Filter Pills */}
-          <div className="flex flex-wrap gap-1.5 w-full md:w-auto">
-            {['All', 'Pending', 'Approved', 'Declined'].map((st) => (
-              <button
-                key={st}
-                onClick={() => setFilterStatus(st)}
-                className={`flex-1 md:flex-initial px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
-                  filterStatus === st
-                    ? 'bg-green-primary text-white shadow-sm'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
-              >
-                {st}
-                {st === 'Pending' && pendingCount > 0 && (
-                  <span className="ml-1 px-1.5 py-0.2 rounded-full bg-amber-400 text-emerald-950 text-[10px] font-black">
-                    {pendingCount}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Live Search */}
-        <div className="relative">
-          <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder="Search by student name, admission number, or bank reference..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-2xl border border-gray-200 text-xs bg-[#FAFCFA] focus:outline-none focus:border-green-primary"
-          />
-        </div>
-
-        {/* 1. MOBILE VIEW: Modern, Sleek, Touch-Friendly Payment Cards */}
-        <div className="block md:hidden space-y-3 pt-1">
-          {filteredPayments.length === 0 ? (
-            <div className="p-8 rounded-2xl bg-[#FAFCFA] border border-gray-200 text-center text-xs text-gray-400 italic">
-              No payment receipts found matching current filter.
+        {/* Clean 3-Column Summary Strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="p-5 rounded-xl bg-white border border-[#E4EAE7]">
+            <div className="text-[13px] text-[#5C6963]">Approved Revenue</div>
+            <div className="text-[24px] font-bold text-[#06452C] mt-1">
+              ₦{totalCollected.toLocaleString()}
             </div>
-          ) : (
-            filteredPayments.map((p) => {
-              const payId = p.id || p.paymentId || p.reference;
-              const isApproving = processingId === payId && processingAction === 'approve';
-              const isRejecting = processingId === payId && processingAction === 'reject';
+          </div>
 
-              return (
-                <div
-                  key={payId}
-                  className="p-4 rounded-2xl bg-[#FAFCFA] border border-gray-200/90 shadow-xs space-y-3 transition-all"
+          <div className="p-5 rounded-xl bg-white border border-[#E4EAE7]">
+            <div className="text-[13px] text-[#5C6963]">Pending Approvals</div>
+            <div className="text-[24px] font-bold text-[#18221D] mt-1">
+              {pendingCount} <span className="text-[14px] font-normal text-[#5C6963]">receipts</span>
+            </div>
+          </div>
+
+          <div className="p-5 rounded-xl bg-white border border-[#E4EAE7]">
+            <div className="text-[13px] text-[#5C6963]">School Bank Account</div>
+            <div className="text-[15px] font-bold text-[#18221D] mt-2">
+              {data?.sessionInfo?.bankDetails?.bankName || 'First Bank Nigeria'}
+            </div>
+            <div className="text-[13px] text-[#5C6963]">
+              {data?.sessionInfo?.bankDetails?.accountNumber || '1029384756'}
+            </div>
+          </div>
+        </div>
+
+        {/* Receipt Ledger */}
+        <div className="bg-white rounded-xl border border-[#E4EAE7] overflow-hidden">
+          <div className="p-4 sm:p-5 border-b border-[#EDF1EF] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-4 h-4 text-[#6E7C76] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Search student name, admission ID, or bank reference..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full h-10 pl-10 pr-4 rounded-xl border border-[#D4DDD8] bg-[#F8FAF9] text-[13px] text-[#18221D] placeholder:text-[#8A9791] focus:outline-none focus:bg-white focus:border-[#06452C]"
+              />
+            </div>
+
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {['All', 'Pending', 'Approved', 'Declined'].map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setFilterStatus(st)}
+                  className={`px-3 py-1.5 rounded-lg text-[13px] transition-colors cursor-pointer ${
+                    filterStatus === st
+                      ? 'bg-[#06452C] text-white font-bold'
+                      : 'text-[#45534D] hover:bg-[#F2F6F4]'
+                  }`}
                 >
-                  {/* Top Bar: Receipt ID & Status Badge */}
-                  <div className="flex justify-between items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-lg bg-emerald-50 text-[#06452C] font-mono text-[11px] font-black border border-emerald-200">
-                      {payId}
-                    </span>
-                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black ${
-                      p.status === 'Approved'
-                        ? 'bg-green-100 text-green-800'
-                        : p.status === 'Declined'
-                        ? 'bg-red-100 text-red-800'
-                        : 'bg-amber-100 text-amber-900 border border-amber-300'
-                    }`}>
-                      {p.status === 'Pending' ? '⏳ Pending Approval' : p.status}
-                    </span>
-                  </div>
+                  {st}
+                </button>
+              ))}
+            </div>
+          </div>
 
-                  {/* Student & Payment Info */}
-                  <div className="flex justify-between items-start gap-2">
-                    <div>
-                      <h4 className="font-extrabold text-sm text-[#1B2521] leading-snug">{p.studentName}</h4>
-                      <p className="text-[11px] text-gray-500 font-mono mt-0.5">
-                        {p.studentId} {p.class ? `· ${p.class}` : ''}
-                      </p>
-                    </div>
-                    <div className="text-right flex-shrink-0">
-                      <div className="font-black text-green-primary text-base leading-snug">{p.amount}</div>
-                      <div className="text-[10px] text-gray-400 font-mono mt-0.5">{p.dateSubmitted}</div>
-                    </div>
-                  </div>
+          {/* Mobile Card Feed */}
+          <div className="block md:hidden divide-y divide-[#EDF1EF]">
+            {filteredPayments.length === 0 ? (
+              <div className="p-8 text-center text-[13px] text-[#5C6963]">
+                No payment receipts match the current filter.
+              </div>
+            ) : (
+              filteredPayments.map((p) => {
+                const payId = p.id || p.paymentId || p.reference;
+                const isApproving = processingId === payId && processingAction === 'approve';
+                const isRejecting = processingId === payId && processingAction === 'reject';
 
-                  {/* Bank & Reference Details */}
-                  <div className="p-2.5 rounded-xl bg-white border border-gray-200 text-xs space-y-0.5">
-                    <div className="flex justify-between">
-                      <span className="text-gray-400 text-[11px]">Bank:</span>
-                      <span className="font-bold text-gray-700">{p.bankName}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-400 text-[11px]">Reference:</span>
-                      <span className="font-mono font-bold text-gray-600">{p.reference}</span>
-                    </div>
-                  </div>
-
-                  {/* Action Buttons for Mobile */}
-                  {p.status === 'Pending' ? (
-                    <div className="grid grid-cols-2 gap-2 pt-1">
-                      <button
-                        onClick={() => handleApprove(p)}
-                        disabled={isApproving || isRejecting}
-                        className="py-2.5 px-3 bg-green-primary hover:bg-green-dark text-white text-xs font-black rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-sm active:scale-95 disabled:opacity-60 cursor-pointer"
-                      >
-                        {isApproving ? (
-                          <>
-                            <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
-                            <span>Approving...</span>
-                          </>
-                        ) : (
-                          <>
-                            <Check className="w-3.5 h-3.5" />
-                            <span>Approve Fee</span>
-                          </>
-                        )}
-                      </button>
-
-                      <button
-                        onClick={() => handleReject(p)}
-                        disabled={isApproving || isRejecting}
-                        className="py-2.5 px-3 bg-red-100 hover:bg-red-200 text-red-700 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-60 cursor-pointer"
-                      >
-                        {isRejecting ? (
-                          <>
-                            <Loader2 className="w-3.5 h-3.5 animate-spin text-red-700" />
-                            <span>Declining...</span>
-                          </>
-                        ) : (
-                          <>
-                            <X className="w-3.5 h-3.5" />
-                            <span>Decline</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="text-center text-xs text-gray-400 italic py-1">
-                      ✓ Fee clearance finalized ({p.status})
-                    </div>
-                  )}
-                </div>
-              );
-            })
-          )}
-        </div>
-
-        {/* 2. DESKTOP VIEW: High-Density Table */}
-        <div className="hidden md:block overflow-x-auto rounded-2xl border border-gray-200/80">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="bg-gray-50/90 text-gray-600 font-bold border-b border-gray-200 text-[11px] uppercase tracking-wider">
-                <th className="py-3.5 px-4 whitespace-nowrap">Receipt ID</th>
-                <th className="py-3.5 px-4">Student Name</th>
-                <th className="py-3.5 px-4 whitespace-nowrap">Amount</th>
-                <th className="py-3.5 px-4">Bank Transfer Info</th>
-                <th className="py-3.5 px-4 whitespace-nowrap">Date</th>
-                <th className="py-3.5 px-4 whitespace-nowrap">Status</th>
-                <th className="py-3.5 px-4 text-right whitespace-nowrap">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {filteredPayments.length === 0 ? (
-                <tr>
-                  <td colSpan="7" className="p-8 text-center text-gray-400 italic">
-                    No payment receipts match current filter.
-                  </td>
-                </tr>
-              ) : (
-                filteredPayments.map((p) => {
-                  const payId = p.id || p.paymentId || p.reference;
-                  const isApproving = processingId === payId && processingAction === 'approve';
-                  const isRejecting = processingId === payId && processingAction === 'reject';
-
-                  return (
-                    <tr key={payId} className="hover:bg-gray-50/60 transition-colors">
-                      <td className="py-4 px-4 font-mono font-bold text-gray-700 whitespace-nowrap">{payId}</td>
-                      <td className="py-4 px-4">
-                        <div className="font-extrabold text-[#1B2521] text-xs">{p.studentName}</div>
-                        <div className="text-[11px] text-gray-400 font-mono mt-0.5">{p.studentId} {p.class ? `· ${p.class}` : ''}</div>
-                      </td>
-                      <td className="py-4 px-4 font-black text-green-primary text-sm whitespace-nowrap">{p.amount}</td>
-                      <td className="py-4 px-4">
-                        <div className="font-bold text-gray-800 text-xs leading-snug">{p.bankName}</div>
-                        <div className="text-[11px] text-gray-400 font-mono leading-snug mt-0.5">Ref: {p.reference}</div>
-                      </td>
-                      <td className="py-4 px-4 text-gray-500 font-mono text-xs whitespace-nowrap">{p.dateSubmitted}</td>
-                      <td className="py-4 px-4 whitespace-nowrap">
-                        <span className={`inline-block px-3 py-1 rounded-full text-xs font-black tracking-wide ${
+                return (
+                  <div key={payId} className="p-4 space-y-3">
+                    <div className="flex justify-between items-start gap-2">
+                      <div>
+                        <div className="font-bold text-[14px] text-[#18221D]">{p.studentName}</div>
+                        <div className="text-[12px] text-[#5C6963]">
+                          {p.studentId} {p.class ? `· ${p.class}` : ''}
+                        </div>
+                      </div>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-lg text-[12px] font-bold ${
                           p.status === 'Approved'
-                            ? 'bg-green-100 text-green-800'
+                            ? 'bg-[#EAF5EF] text-[#06452C]'
                             : p.status === 'Declined'
-                            ? 'bg-red-100 text-red-800'
-                            : 'bg-amber-100 text-amber-900 border border-amber-200'
-                        }`}>
-                          {p.status}
-                        </span>
-                      </td>
-                      <td className="py-4 px-4 text-right whitespace-nowrap">
-                        {p.status === 'Pending' ? (
-                          <div className="flex justify-end gap-2 items-center">
-                            <button
-                              onClick={() => handleApprove(p)}
-                              disabled={isApproving || isRejecting}
-                              className="px-3.5 py-1.5 bg-green-primary text-white text-xs font-black rounded-xl hover:bg-green-dark transition-all flex items-center gap-1.5 shadow-sm active:scale-95 disabled:opacity-60 cursor-pointer"
-                            >
-                              {isApproving ? (
-                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                              ) : (
-                                <Check className="w-3.5 h-3.5" />
-                              )}
-                              <span>Approve</span>
-                            </button>
-                            <button
-                              onClick={() => handleReject(p)}
-                              disabled={isApproving || isRejecting}
-                              className="px-3 py-1.5 bg-red-100 text-red-700 text-xs font-bold rounded-xl hover:bg-red-200 transition-all flex items-center gap-1 active:scale-95 disabled:opacity-60 cursor-pointer"
-                            >
-                              {isRejecting ? (
-                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                              ) : (
-                                <X className="w-3.5 h-3.5" />
-                              )}
-                              <span>Decline</span>
-                            </button>
-                          </div>
-                        ) : (
-                          <span className="text-gray-400 text-xs font-medium italic">Completed</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                            ? 'bg-red-50 text-red-700'
+                            : 'bg-amber-50 text-amber-800'
+                        }`}
+                      >
+                        {p.status}
+                      </span>
+                    </div>
 
-      {/* Action Confirmation Modal */}
-      <SuccessModal
-        isOpen={modalFeedback.isOpen}
-        onClose={() => setModalFeedback(prev => ({ ...prev, isOpen: false }))}
-        title={modalFeedback.title}
-        message={modalFeedback.message}
-        type={modalFeedback.type}
-      />
-    </div>
+                    <div className="flex justify-between items-center text-[13px]">
+                      <span className="font-bold text-[#06452C]">{p.amount}</span>
+                      <span className="text-[#5C6963]">{p.bankName} · {p.reference}</span>
+                    </div>
+
+                    {p.status === 'Pending' && (
+                      <div className="grid grid-cols-2 gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => handleApprove(p)}
+                          disabled={isApproving || isRejecting}
+                          className="py-2 px-3 bg-[#06452C] hover:bg-[#0B5D3B] text-white text-[13px] font-bold rounded-xl transition-colors flex items-center justify-center gap-1.5 disabled:opacity-60 cursor-pointer"
+                        >
+                          {isApproving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                          <span>Approve</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleReject(p)}
+                          disabled={isApproving || isRejecting}
+                          className="py-2 px-3 bg-red-50 hover:bg-red-100 text-red-700 text-[13px] font-bold rounded-xl transition-colors flex items-center justify-center gap-1.5 disabled:opacity-60 cursor-pointer"
+                        >
+                          {isRejecting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <X className="w-3.5 h-3.5" />}
+                          <span>Decline</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-left text-[13px] border-collapse">
+              <thead>
+                <tr className="bg-[#F8FAF9] text-[#5C6963] border-b border-[#E8EEEB]">
+                  <th className="py-3 px-5 font-bold whitespace-nowrap">Receipt</th>
+                  <th className="py-3 px-4 font-bold">Student</th>
+                  <th className="py-3 px-4 font-bold whitespace-nowrap">Amount</th>
+                  <th className="py-3 px-4 font-bold">Bank Reference</th>
+                  <th className="py-3 px-4 font-bold whitespace-nowrap">Date</th>
+                  <th className="py-3 px-4 font-bold whitespace-nowrap">Status</th>
+                  <th className="py-3 px-5 font-bold text-right whitespace-nowrap">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EDF1EF]">
+                {filteredPayments.length === 0 ? (
+                  <tr>
+                    <td colSpan="7" className="py-10 text-center text-[#5C6963]">
+                      No payment receipts match the current filter.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredPayments.map((p) => {
+                    const payId = p.id || p.paymentId || p.reference;
+                    const isApproving = processingId === payId && processingAction === 'approve';
+                    const isRejecting = processingId === payId && processingAction === 'reject';
+
+                    return (
+                      <tr key={payId} className="hover:bg-[#FAFDFB] transition-colors">
+                        <td className="py-3.5 px-5 font-bold text-[#18221D] whitespace-nowrap">
+                          {payId}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="font-bold text-[#18221D]">{p.studentName}</div>
+                          <div className="text-[12px] text-[#5C6963]">
+                            {p.studentId} {p.class ? `· ${p.class}` : ''}
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 font-bold text-[#06452C] whitespace-nowrap">
+                          {p.amount}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="text-[#18221D]">{p.bankName}</div>
+                          <div className="text-[12px] text-[#5C6963]">{p.reference}</div>
+                        </td>
+                        <td className="py-3.5 px-4 text-[#5C6963] whitespace-nowrap">
+                          {p.dateSubmitted}
+                        </td>
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <span
+                            className={`inline-block px-2.5 py-1 rounded-lg text-[12px] font-bold ${
+                              p.status === 'Approved'
+                                ? 'bg-[#EAF5EF] text-[#06452C]'
+                                : p.status === 'Declined'
+                                ? 'bg-red-50 text-red-700'
+                                : 'bg-amber-50 text-amber-800'
+                            }`}
+                          >
+                            {p.status}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                          {p.status === 'Pending' ? (
+                            <div className="inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleApprove(p)}
+                                disabled={isApproving || isRejecting}
+                                className="px-3 py-1.5 bg-[#06452C] hover:bg-[#0B5D3B] text-white text-[12px] font-bold rounded-lg transition-colors inline-flex items-center gap-1 disabled:opacity-60 cursor-pointer"
+                              >
+                                {isApproving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                                <span>Approve</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleReject(p)}
+                                disabled={isApproving || isRejecting}
+                                className="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 text-[12px] font-bold rounded-lg transition-colors inline-flex items-center gap-1 disabled:opacity-60 cursor-pointer"
+                              >
+                                {isRejecting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <X className="w-3.5 h-3.5" />}
+                                <span>Decline</span>
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-[12px] text-[#6E7C76]">Finalized</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <SuccessModal
+          isOpen={modalFeedback.isOpen}
+          onClose={() => setModalFeedback((prev) => ({ ...prev, isOpen: false }))}
+          title={modalFeedback.title}
+          message={modalFeedback.message}
+          type={modalFeedback.type}
+        />
+      </div>
+    </PortalShell>
   );
 }

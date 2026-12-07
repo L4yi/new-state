@@ -179,6 +179,7 @@ const validPages = [
 const getPageFromUrl = () => {
   const path = window.location.pathname.replace(/^\/+|\/+$/g, '');
   if (!path || path === '') return 'home';
+  if (path === 'portal' || path.startsWith('portal/')) return 'portal';
   if (validPages.includes(path)) return path;
   return '404';
 };
@@ -247,7 +248,7 @@ export default function App() {
   const isPortal = currentPage === 'portal';
 
   return (
-    <div className="min-h-screen flex flex-col font-sans relative pb-16 md:pb-0">
+    <div className={`min-h-screen flex flex-col font-sans relative ${!isPortal ? 'pb-16 md:pb-0' : ''}`}>
       {!isPortal && <Header currentPage={currentPage} onNavigate={navigateTo} />}
       
       <main className="flex-grow">
@@ -265,10 +266,10 @@ export default function App() {
       {!isPortal && <Footer onNavigate={navigateTo} />}
       
       {/* Sticky Mobile Fast-Action Bar (Touch-optimized >= 44px) */}
-      <MobileQuickBar onNavigate={navigateTo} currentPage={currentPage} />
+      {!isPortal && <MobileQuickBar onNavigate={navigateTo} currentPage={currentPage} />}
 
       {/* Lightweight Session & NDPR Privacy Banner */}
-      <PrivacyBanner onNavigate={navigateTo} />
+      {!isPortal && <PrivacyBanner onNavigate={navigateTo} />}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import {
 import { printDocument } from '../../utils/printUtils';
 import { STANDARD_PERIODS, JSS_SUBJECTS, SSS_SUBJECTS, STANDARD_ROOMS, STANDARD_DAYS } from '../../data/defaultTimetableData';
 import SuccessModal from './SuccessModal';
+import PortalShell from './PortalShell';
 
 // Generates a clean, cryptographically random, unambiguous 6-character alphanumeric PIN
 const generateRandomPin = () => {
@@ -32,7 +33,8 @@ export default function AdminDashboard({
   onUpdateSessionInfo,
   onSaveTimetableSlot,
   onDeleteTimetableSlot,
-  onResetClassTimetable
+  onResetClassTimetable,
+  shellProps
 }) {
   const [activeAdminTab, setActiveAdminTab] = useState('applications');
   const [searchTerm, setSearchTerm] = useState('');
@@ -1146,279 +1148,176 @@ export default function AdminDashboard({
     }
   };
 
+  const adminNavSections = [
+    {
+      section: 'Admissions',
+      items: [
+        {
+          id: 'applications',
+          label: 'Student Applications',
+          icon: Inbox,
+          badge: pendingAppsCount || null,
+          badgeTone: pendingAppsCount > 0 ? 'alert' : 'default',
+        },
+        {
+          id: 'teacher-applications',
+          label: 'Teacher Applications',
+          icon: GraduationCap,
+          badge: pendingTeacherAppsCount || null,
+          badgeTone: pendingTeacherAppsCount > 0 ? 'alert' : 'default',
+        },
+      ],
+    },
+    {
+      section: 'Academics',
+      items: [
+        { id: 'database', label: 'Student Registry', icon: Database, badge: studentsList.length },
+        { id: 'register', label: 'Enroll Student', icon: UserPlus },
+        { id: 'staff', label: 'Staff & Allocations', icon: Briefcase, badge: staffList.length },
+        { id: 'timetable', label: 'Master Timetable', icon: CalendarDays, badge: classTimetable.length || null },
+      ],
+    },
+    {
+      section: 'School Control',
+      items: [
+        { id: 'announcements', label: 'Broadcast Notices', icon: Megaphone },
+        { id: 'session', label: 'Session & Term', icon: Calendar },
+      ],
+    },
+  ];
+
+  const adminPageTitles = {
+    applications: { title: 'Student Applications', subtitle: 'Review incoming online admission applications' },
+    'teacher-applications': { title: 'Teacher Applications', subtitle: 'Screen and onboard teaching applicants' },
+    database: { title: 'Student Registry', subtitle: `${studentsList.length} enrolled students across all classes` },
+    register: { title: 'Student Enrollment', subtitle: 'Admit a student and issue Portal PIN credentials' },
+    staff: { title: 'Staff & Academic Allocations', subtitle: 'Assign Form Masters and Subject Specialists per term' },
+    timetable: { title: 'Master School Timetable', subtitle: 'Manage class schedules and room allocations' },
+    announcements: { title: 'Broadcast Notices', subtitle: 'Publish circulars to students, parents, and staff' },
+    session: { title: 'Session & Term Control', subtitle: 'Manage academic years, active term, and resumption dates' },
+  };
+
+  const activeAdminMeta = adminPageTitles[activeAdminTab] || adminPageTitles.applications;
+
+  const handleSelectAdminNav = (tabId) => {
+    setActiveAdminTab(tabId);
+    if (tabId === 'register') {
+      setSelectedApplicationForReview(null);
+    } else {
+      setRegisteredStudentSlip(null);
+    }
+  };
+
   return (
-    <div className="space-y-6">
-      {/* Top Admin Summary Bar & Tab Navigation */}
-      <div className="p-3.5 sm:p-6 rounded-3xl bg-white border border-gray-100 shadow-sm space-y-4 print:hidden">
-        {/* Top Header Row */}
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 pb-3 border-b border-gray-100">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl sm:text-2xl font-black text-[#1B2521] tracking-tight">Principal & Registrar Control Center</h2>
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-green-primary text-[10px] sm:text-xs font-extrabold border border-emerald-200 shadow-xs">
-                Admin Level 1
-              </span>
-            </div>
-            <p className="text-[11px] sm:text-xs text-gray-500 mt-0.5">
-              Manage incoming online applications, central student registry, teacher allocations, session terms, and broadcast notices.
-            </p>
+    <PortalShell
+      {...shellProps}
+      navSections={adminNavSections}
+      activeNavId={activeAdminTab}
+      onSelectNav={handleSelectAdminNav}
+      pageTitle={activeAdminMeta.title}
+      pageSubtitle={activeAdminMeta.subtitle}
+      topBarActions={
+        <div className="flex flex-wrap items-center gap-1.5">
+          <select
+            value={sessionForm.currentSession}
+            onChange={async (e) => {
+              const val = e.target.value;
+              if (val === '__CREATE_NEW__') {
+                setShowNewSessionModal(true);
+                return;
+              }
+              const updated = { ...sessionForm, currentSession: val };
+              setSessionForm(updated);
+              if (onUpdateSessionInfo) {
+                await onUpdateSessionInfo(updated);
+              }
+              setSessionFeedback(`Academic Session switched to ${val} school-wide.`);
+              setTimeout(() => setSessionFeedback(''), 4000);
+            }}
+            className="h-9 px-2.5 rounded-xl border border-[#D4DDD8] bg-[#F8FAF9] text-[12px] font-bold text-[#18221D] focus:outline-none focus:border-[#06452C] cursor-pointer"
+            title="Select Academic School Year"
+          >
+            {(Array.isArray(availableSessions) ? availableSessions : defaultAvailableSessions).map((sess) => (
+              <option key={sess} value={sess}>
+                {sess}
+              </option>
+            ))}
+            <option value="__CREATE_NEW__">+ New Year...</option>
+          </select>
+
+          <select
+            value={sessionForm.currentTerm}
+            onChange={async (e) => {
+              const val = e.target.value;
+              const updated = { ...sessionForm, currentTerm: val };
+              setSessionForm(updated);
+              if (onUpdateSessionInfo) {
+                await onUpdateSessionInfo(updated);
+              }
+              setSessionFeedback(`Active term set to ${val} school-wide.`);
+              setTimeout(() => setSessionFeedback(''), 4000);
+            }}
+            className="h-9 px-2.5 rounded-xl border border-[#D4DDD8] bg-[#F8FAF9] text-[12px] font-bold text-[#18221D] focus:outline-none focus:border-[#06452C] cursor-pointer"
+            title="Select Active Term"
+          >
+            <option value="1st Term">1st Term</option>
+            <option value="2nd Term">2nd Term</option>
+            <option value="3rd Term">3rd Term</option>
+          </select>
+
+          <button
+            type="button"
+            onClick={() => setShowNewSessionModal(true)}
+            title="Create new academic year"
+            className="h-9 px-3 rounded-xl bg-[#06452C] hover:bg-[#0B5D3B] text-white text-[12px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>New Year</span>
+          </button>
+        </div>
+      }
+      sidebarFooter={
+        <div className="p-2.5 rounded-xl bg-[#F5F7F6] space-y-1.5">
+          <div className="text-[12px] font-bold text-[#45534D] flex items-center gap-1.5 px-1">
+            <FileSpreadsheet className="w-3.5 h-3.5 text-[#06452C]" />
+            <span>Export CSV</span>
           </div>
-
-          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full lg:w-auto">
-            {/* Quick Export Actions for Principal & Bursary */}
-            <div className="flex flex-wrap items-center gap-1.5 bg-emerald-50/80 p-1.5 rounded-2xl border border-emerald-200 w-full sm:w-auto">
-              <span className="text-[11px] font-black text-[#06452C] px-1 flex items-center gap-1">
-                <FileSpreadsheet className="w-3.5 h-3.5" />
-                <span>Export:</span>
-              </span>
-              <button
-                onClick={exportStudentsCSV}
-                title="Download full student enrollment list to Excel/CSV"
-                className="flex-1 sm:flex-initial px-2 py-1 rounded-lg bg-white hover:bg-[#06452C] hover:text-white text-[#06452C] text-[11px] font-bold border border-emerald-200 shadow-xs transition-all flex items-center justify-center gap-1 active:scale-95"
-              >
-                <Download className="w-3 h-3" />
-                <span>Students ({studentsList.length})</span>
-              </button>
-              <button
-                onClick={exportStaffCSV}
-                title="Download teachers & staff directory to Excel/CSV"
-                className="flex-1 sm:flex-initial px-2 py-1 rounded-lg bg-white hover:bg-[#06452C] hover:text-white text-[#06452C] text-[11px] font-bold border border-emerald-200 shadow-xs transition-all flex items-center justify-center gap-1 active:scale-95"
-              >
-                <Download className="w-3 h-3" />
-                <span>Staff ({staffList.length})</span>
-              </button>
-              <button
-                onClick={exportApplicationsCSV}
-                title="Download incoming admission applicants list to Excel/CSV"
-                className="flex-1 sm:flex-initial px-2 py-1 rounded-lg bg-white hover:bg-[#06452C] hover:text-white text-[#06452C] text-[11px] font-bold border border-emerald-200 shadow-xs transition-all flex items-center justify-center gap-1 active:scale-95"
-              >
-                <Download className="w-3 h-3" />
-                <span>Applicants ({applicationsList.length})</span>
-              </button>
-            </div>
-
-            {/* Direct Interactive Session & Present Term Selector for Admin */}
-            <div className="flex flex-wrap items-center gap-1.5 bg-[#F0F7F4] p-1.5 rounded-2xl border border-emerald-300/80 shadow-xs w-full sm:w-auto">
-              <div className="flex items-center gap-1 px-1 text-[#06452C] font-black text-xs">
-                <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-                <span>Active:</span>
-              </div>
-
-              {/* School Year Dropdown */}
-              <select
-                value={sessionForm.currentSession}
-                onChange={async (e) => {
-                  const val = e.target.value;
-                  if (val === '__CREATE_NEW__') {
-                    setShowNewSessionModal(true);
-                    return;
-                  }
-                  const updated = { ...sessionForm, currentSession: val };
-                  setSessionForm(updated);
-                  if (onUpdateSessionInfo) {
-                    await onUpdateSessionInfo(updated);
-                  }
-                  setSessionFeedback(`Academic Session switched to ${val} school-wide!`);
-                  setTimeout(() => setSessionFeedback(''), 4000);
-                }}
-                className="flex-1 sm:flex-initial py-1 px-2 rounded-xl border border-emerald-300 bg-white text-xs font-black text-[#06452C] focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-xs cursor-pointer"
-                title="Select Academic School Year"
-              >
-                {(Array.isArray(availableSessions) ? availableSessions : defaultAvailableSessions).map((sess) => (
-                  <option key={sess} value={sess}>
-                    {sess}
-                  </option>
-                ))}
-                <option value="__CREATE_NEW__">+ Create New Year...</option>
-              </select>
-
-              {/* Present Term Dropdown */}
-              <select
-                value={sessionForm.currentTerm}
-                onChange={async (e) => {
-                  const val = e.target.value;
-                  const updated = { ...sessionForm, currentTerm: val };
-                  setSessionForm(updated);
-                  if (onUpdateSessionInfo) {
-                    await onUpdateSessionInfo(updated);
-                  }
-                  setSessionFeedback(`Present Active Term set to ${val} school-wide!`);
-                  setTimeout(() => setSessionFeedback(''), 4000);
-                }}
-                className="flex-1 sm:flex-initial py-1 px-2 rounded-xl border border-emerald-300 bg-white text-xs font-black text-[#06452C] focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-xs cursor-pointer"
-                title="Select Present Active Term"
-              >
-                <option value="1st Term">1st Term</option>
-                <option value="2nd Term">2nd Term</option>
-                <option value="3rd Term">3rd Term</option>
-              </select>
-
-              <button
-                type="button"
-                onClick={() => setShowNewSessionModal(true)}
-                title="Create brand new academic school year"
-                className="px-2.5 py-1 rounded-xl bg-[#06452C] hover:bg-[#0B5D3B] text-white text-xs font-black flex items-center justify-center gap-1 shadow-xs transition-all cursor-pointer active:scale-95"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span className="inline">New Year</span>
-              </button>
-            </div>
+          <div className="grid grid-cols-3 gap-1">
+            <button
+              type="button"
+              onClick={exportStudentsCSV}
+              className="py-1.5 px-1.5 rounded-lg bg-white hover:bg-[#06452C] hover:text-white text-[#18221D] text-[11px] font-bold border border-[#E4EAE7] transition-colors cursor-pointer text-center"
+              title="Export Students CSV"
+            >
+              Students
+            </button>
+            <button
+              type="button"
+              onClick={exportStaffCSV}
+              className="py-1.5 px-1.5 rounded-lg bg-white hover:bg-[#06452C] hover:text-white text-[#18221D] text-[11px] font-bold border border-[#E4EAE7] transition-colors cursor-pointer text-center"
+              title="Export Staff CSV"
+            >
+              Staff
+            </button>
+            <button
+              type="button"
+              onClick={exportApplicationsCSV}
+              className="py-1.5 px-1.5 rounded-lg bg-white hover:bg-[#06452C] hover:text-white text-[#18221D] text-[11px] font-bold border border-[#E4EAE7] transition-colors cursor-pointer text-center"
+              title="Export Applications CSV"
+            >
+              Apps
+            </button>
           </div>
         </div>
-
+      }
+    >
+      <div className="space-y-6">
         {sessionFeedback && (
-          <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-[#06452C] flex items-center gap-2 animate-fadeIn">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+          <div className="px-4 py-3 rounded-xl bg-[#EAF5EF] border border-[#C6E3D3] text-[13px] font-bold text-[#06452C] flex items-center gap-2 print:hidden">
+            <CheckCircle2 className="w-4 h-4 text-[#0B5D3B] flex-shrink-0" />
             <span>{sessionFeedback}</span>
           </div>
         )}
-
-        {/* Full-Width Tab Grid Navigation */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
-          {/* 1. Student Applications */}
-          <button
-            onClick={() => { setActiveAdminTab('applications'); setRegisteredStudentSlip(null); }}
-            className={`p-2.5 sm:p-3 rounded-2xl text-[11px] sm:text-xs font-black transition-all flex items-center justify-between gap-1.5 border ${
-              activeAdminTab === 'applications'
-                ? 'bg-green-primary text-white border-green-primary shadow-md'
-                : 'bg-[#FAFCFA] text-gray-700 hover:bg-gray-100 hover:text-[#1B2521] border-gray-200/80'
-            }`}
-          >
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Inbox className="w-4 h-4 flex-shrink-0" />
-              <span className="truncate">Student Apps</span>
-            </div>
-            {pendingAppsCount > 0 && (
-              <span className={`px-2 py-0.5 rounded-full text-[10px] font-black flex-shrink-0 leading-none ${
-                activeAdminTab === 'applications' ? 'bg-amber-400 text-emerald-950' : 'bg-red-500 text-white'
-              }`}>
-                {pendingAppsCount}
-              </span>
-            )}
-          </button>
-
-          {/* 2. Teacher Applications */}
-          <button
-            onClick={() => { setActiveAdminTab('teacher-applications'); setRegisteredStudentSlip(null); }}
-            className={`p-2.5 sm:p-3 rounded-2xl text-[11px] sm:text-xs font-black transition-all flex items-center justify-between gap-1.5 border ${
-              activeAdminTab === 'teacher-applications'
-                ? 'bg-green-primary text-white border-green-primary shadow-md'
-                : 'bg-[#FAFCFA] text-gray-700 hover:bg-gray-100 hover:text-[#1B2521] border-gray-200/80'
-            }`}
-          >
-            <div className="flex items-center gap-1.5 min-w-0">
-              <GraduationCap className="w-4 h-4 flex-shrink-0" />
-              <span className="truncate">Teacher Apps</span>
-            </div>
-            {pendingTeacherAppsCount > 0 && (
-              <span className={`px-2 py-0.5 rounded-full text-[10px] font-black flex-shrink-0 leading-none ${
-                activeAdminTab === 'teacher-applications' ? 'bg-amber-400 text-emerald-950' : 'bg-amber-500 text-white'
-              }`}>
-                {pendingTeacherAppsCount}
-              </span>
-            )}
-          </button>
-
-          {/* 3. Student Registry */}
-          <button
-            onClick={() => { setActiveAdminTab('database'); setRegisteredStudentSlip(null); }}
-            className={`p-2.5 sm:p-3 rounded-2xl text-[11px] sm:text-xs font-black transition-all flex items-center justify-between gap-1.5 border ${
-              activeAdminTab === 'database'
-                ? 'bg-green-primary text-white border-green-primary shadow-md'
-                : 'bg-[#FAFCFA] text-gray-700 hover:bg-gray-100 hover:text-[#1B2521] border-gray-200/80'
-            }`}
-          >
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Database className="w-4 h-4 flex-shrink-0" />
-              <span className="truncate">Registry</span>
-            </div>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black flex-shrink-0 leading-none ${
-              activeAdminTab === 'database' ? 'bg-emerald-800 text-white' : 'bg-gray-200 text-gray-700'
-            }`}>
-              {studentsList.length}
-            </span>
-          </button>
-
-          {/* 4. Admissions & Enrollment */}
-          <button
-            onClick={() => { setActiveAdminTab('register'); setSelectedApplicationForReview(null); }}
-            className={`p-2.5 sm:p-3 rounded-2xl text-[11px] sm:text-xs font-black transition-all flex items-center justify-center gap-1.5 border ${
-              activeAdminTab === 'register'
-                ? 'bg-green-primary text-white border-green-primary shadow-md'
-                : 'bg-[#FAFCFA] text-gray-700 hover:bg-gray-100 hover:text-[#1B2521] border-gray-200/80'
-            }`}
-          >
-            <UserPlus className="w-4 h-4 flex-shrink-0" />
-            <span className="truncate">Admissions Form</span>
-          </button>
-
-          {/* 5. Teachers & Staff */}
-          <button
-            onClick={() => { setActiveAdminTab('staff'); setRegisteredStudentSlip(null); }}
-            className={`p-2.5 sm:p-3 rounded-2xl text-[11px] sm:text-xs font-black transition-all flex items-center justify-between gap-1.5 border ${
-              activeAdminTab === 'staff'
-                ? 'bg-green-primary text-white border-green-primary shadow-md'
-                : 'bg-[#FAFCFA] text-gray-700 hover:bg-gray-100 hover:text-[#1B2521] border-gray-200/80'
-            }`}
-          >
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Briefcase className="w-4 h-4 flex-shrink-0" />
-              <span className="truncate">Staff Directory</span>
-            </div>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black flex-shrink-0 leading-none ${
-              activeAdminTab === 'staff' ? 'bg-emerald-800 text-white' : 'bg-gray-200 text-gray-700'
-            }`}>
-              {staffList.length}
-            </span>
-          </button>
-
-          {/* 6. Timetable & Schedules */}
-          <button
-            onClick={() => { setActiveAdminTab('timetable'); setRegisteredStudentSlip(null); }}
-            className={`p-2.5 sm:p-3 rounded-2xl text-[11px] sm:text-xs font-black transition-all flex items-center justify-between gap-1.5 border ${
-              activeAdminTab === 'timetable'
-                ? 'bg-green-primary text-white border-green-primary shadow-md'
-                : 'bg-[#FAFCFA] text-gray-700 hover:bg-gray-100 hover:text-[#1B2521] border-gray-200/80'
-            }`}
-          >
-            <div className="flex items-center gap-1.5 min-w-0">
-              <CalendarDays className="w-4 h-4 flex-shrink-0" />
-              <span className="truncate">Timetable</span>
-            </div>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black flex-shrink-0 leading-none ${
-              activeAdminTab === 'timetable' ? 'bg-emerald-800 text-white' : 'bg-gray-200 text-gray-700'
-            }`}>
-              {classTimetable.length}
-            </span>
-          </button>
-
-          {/* 7. Broadcast Notices */}
-          <button
-            onClick={() => { setActiveAdminTab('announcements'); setRegisteredStudentSlip(null); }}
-            className={`p-2.5 sm:p-3 rounded-2xl text-[11px] sm:text-xs font-black transition-all flex items-center justify-center gap-1.5 border ${
-              activeAdminTab === 'announcements'
-                ? 'bg-green-primary text-white border-green-primary shadow-md'
-                : 'bg-[#FAFCFA] text-gray-700 hover:bg-gray-100 hover:text-[#1B2521] border-gray-200/80'
-            }`}
-          >
-            <Megaphone className="w-4 h-4 flex-shrink-0" />
-            <span className="truncate">School Notices</span>
-          </button>
-
-          {/* 8. Academic Session & Term Control */}
-          <button
-            onClick={() => { setActiveAdminTab('session'); setRegisteredStudentSlip(null); }}
-            className={`p-2.5 sm:p-3 rounded-2xl text-[11px] sm:text-xs font-black transition-all flex items-center justify-center gap-1.5 border ${
-              activeAdminTab === 'session'
-                ? 'bg-green-primary text-white border-green-primary shadow-md'
-                : 'bg-[#FAFCFA] text-gray-700 hover:bg-gray-100 hover:text-[#1B2521] border-gray-200/80'
-            }`}
-          >
-            <Calendar className="w-4 h-4 flex-shrink-0" />
-            <span className="truncate">Session & Term</span>
-          </button>
-        </div>
-      </div>
 
       {/* ================= 1. ONLINE ADMISSIONS APPLICATIONS TAB ================= */}
       {activeAdminTab === 'applications' && (
@@ -4477,6 +4376,7 @@ export default function AdminDashboard({
         message={modalFeedback.message}
         type={modalFeedback.type}
       />
-    </div>
+      </div>
+    </PortalShell>
   );
 }

@@ -6,6 +6,7 @@ import {
   CalendarDays, MapPin, X, ExternalLink
 } from 'lucide-react';
 import OfficialReportCardModal from './OfficialReportCardModal';
+import PortalShell from './PortalShell';
 import { printDocument } from '../../utils/printUtils';
 
 // Helper to extract clean 2-letter uppercase initials without brackets or titles
@@ -19,7 +20,7 @@ export const getCleanInitials = (name) => {
   return `${words[0][0]}${words[1][0]}`.toUpperCase();
 };
 
-export default function StudentDashboard({ data, onUploadReceipt, currentStudentId, currentUser }) {
+export default function StudentDashboard({ data, onUploadReceipt, currentStudentId, currentUser, shellProps }) {
   const activeSchoolSession = data?.sessionInfo?.currentSession || '2026/2027';
   const activeSchoolTerm = data?.sessionInfo?.currentTerm || '3rd Term';
 
@@ -218,119 +219,76 @@ export default function StudentDashboard({ data, onUploadReceipt, currentStudent
     },
   ];
 
-  return (
-    <div className="space-y-6">
-      {/* Top Banner with Student Overview */}
-      <div className="p-4 sm:p-6 rounded-2xl bg-white border border-gray-100 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div className="flex items-center gap-3 sm:gap-4 w-full">
-          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[#06452C] to-[#0A6B45] text-white text-base sm:text-lg font-black tracking-wider flex items-center justify-center flex-shrink-0 shadow-md border border-emerald-500/30">
-            {getCleanInitials(student?.name || 'Student')}
-          </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg sm:text-xl font-black text-[#1B2521] truncate">
-                {(student?.name || 'Student').replace(/\(.*?\)/g, '').trim()}
-              </h2>
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-green-primary text-[10px] font-extrabold border border-green-primary/20">
-                {student?.class || 'SSS 3'}
-              </span>
-            </div>
-            <p className="text-[11px] sm:text-xs text-gray-500 font-medium leading-normal mt-0.5">
-              Admission ID: <span className="text-green-primary font-bold">{student?.id || currentStudentId}</span> · House: <span className="font-bold text-[#1B2521]">{student?.house || 'Red House'}</span>
-            </p>
-          </div>
-        </div>
+  const studentNavSections = [
+    {
+      section: 'Academics',
+      items: [
+        { id: 'results', label: 'Term Results', icon: BarChart3, badge: studentResults.length || null },
+        { id: 'timetable', label: 'Class Timetable', icon: Calendar, badge: studentTimetable.length || null },
+        { id: 'assignments', label: 'Assignments', icon: FileText, badge: studentAssignments.length || null },
+        { id: 'materials', label: 'Learning Materials', icon: BookOpen, badge: studentMaterials.length || null },
+      ],
+    },
+    {
+      section: 'Account',
+      items: [
+        {
+          id: 'fees',
+          label: 'School Fees & Receipts',
+          icon: CreditCard,
+          badge: student.feeStatus,
+          badgeTone: student.feeStatus === 'Approved' ? 'default' : 'alert',
+        },
+        {
+          id: 'announcements',
+          label: 'School Notices',
+          icon: Megaphone,
+          badge: data?.announcements?.length || null,
+        },
+      ],
+    },
+  ];
 
-        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto flex-shrink-0">
-          <span className={`px-3 py-1 rounded-xl text-xs font-black ${
-            student.feeStatus === 'Approved' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'
-          }`}>
+  const activeNavItem = navigationItems.find((item) => item.id === activeTab);
+
+  return (
+    <PortalShell
+      {...shellProps}
+      navSections={studentNavSections}
+      activeNavId={activeTab}
+      onSelectNav={setActiveTab}
+      pageTitle={activeNavItem?.label || 'Student Portal'}
+      pageSubtitle={`${student?.id || currentStudentId} · ${student?.class || 'SSS 3'} · ${student?.house || 'Red House'}`}
+      topBarActions={
+        <div className="flex items-center gap-2">
+          <span
+            className={`px-2.5 py-1 rounded-lg text-[12px] font-bold ${
+              student.feeStatus === 'Approved'
+                ? 'bg-[#EAF5EF] text-[#06452C]'
+                : 'bg-amber-50 text-amber-800'
+            }`}
+          >
             Fee: {student.feeStatus}
           </span>
           <button
+            type="button"
             onClick={() => setShowReportModal(true)}
-            className="px-4 py-2 rounded-xl text-xs font-black text-white bg-green-primary hover:bg-green-dark transition-all flex items-center gap-1.5 shadow-sm"
+            className="px-3.5 py-2 rounded-xl text-[13px] font-bold text-white bg-[#06452C] hover:bg-[#0B5D3B] transition-colors flex items-center gap-1.5 cursor-pointer"
           >
-            <Award className="w-3.5 h-3.5 text-emerald-300" />
-            <span>Official Report Card</span>
+            <Award className="w-4 h-4" />
+            <span>Report Card</span>
           </button>
         </div>
-      </div>
-
-      {/* Main Two-Column Sidebar Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Sidebar Navigation */}
-        <aside className="lg:col-span-4 xl:col-span-4 space-y-4">
-          <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm space-y-1.5">
-            <div className="px-3 py-2 text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center justify-between">
-              <span>Student Actions</span>
-              <span className="w-2 h-2 rounded-full bg-green-primary" />
-            </div>
-
-            <nav className="space-y-1" aria-label="Student dashboard sections">
-              {navigationItems.map((item) => {
-                const ItemIcon = item.icon;
-                const isActive = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => setActiveTab(item.id)}
-                    className={`w-full p-3 rounded-xl text-left transition-all flex items-center justify-between gap-3 group ${
-                      isActive
-                        ? 'bg-green-primary text-white shadow-md shadow-green-primary/20'
-                        : 'bg-[#FAFCFA] hover:bg-gray-100 text-[#1B2521] border border-gray-100'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors ${
-                        isActive ? 'bg-white/20 text-white' : 'bg-white text-green-primary shadow-sm border border-gray-100'
-                      }`}>
-                        <ItemIcon className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="font-extrabold text-xs tracking-tight truncate leading-tight">
-                          {item.label}
-                        </div>
-                        <div className={`text-[10px] truncate leading-tight mt-0.5 ${
-                          isActive ? 'text-emerald-100 font-medium' : 'text-gray-400'
-                        }`}>
-                          {item.desc}
-                        </div>
-                      </div>
-                    </div>
-
-                    {item.badge && (
-                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-black flex-shrink-0 ${
-                        isActive
-                          ? 'bg-white text-green-primary'
-                          : item.badgeColor || 'bg-gray-200/80 text-gray-700'
-                      }`}>
-                        {item.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
-
-          {/* Quick Support / ICT Help Box */}
-          <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/70 text-xs space-y-2">
-            <div className="flex items-center gap-2 text-green-primary font-black">
-              <Sparkles className="w-4 h-4 text-green-primary" />
-              <span>Need Assistance?</span>
-            </div>
-            <p className="text-[11px] text-gray-600 leading-relaxed">
-              If you have any questions regarding your continuous assessment, fee clearance, or class allocations, visit the Administrative Office or contact ICT helpdesk.
-            </p>
-            <div className="font-bold text-green-primary text-[11px]">
-              📞 0813 400 0644
-            </div>
-          </div>
-        </aside>
-
-        {/* Right Content Area */}
-        <div className="lg:col-span-8 xl:col-span-8 space-y-6">
+      }
+      sidebarFooter={
+        <div className="px-3 py-2 rounded-xl bg-[#F5F7F6] text-[12px] text-[#5C6963]">
+          <div className="font-bold text-[#18221D]">ICT Helpdesk</div>
+          <div>0813 400 0644</div>
+        </div>
+      }
+    >
+      <div className="space-y-6">
+        <div className="space-y-6">
 
       {/* 1. Results Tab */}
       {activeTab === 'results' && (
@@ -1152,6 +1110,6 @@ export default function StudentDashboard({ data, onUploadReceipt, currentStudent
           </div>
         </div>
       )}
-    </div>
+    </PortalShell>
   );
 }

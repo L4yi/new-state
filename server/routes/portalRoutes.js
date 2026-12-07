@@ -201,14 +201,13 @@ router.get('/data', optionalAuth, async (req, res) => {
       });
     }
 
-    // 👨‍🏫 Teacher: Return assigned class students and broadsheet scores
+    // 👨‍🏫 Teacher: Return students and broadsheet scores for assigned classes/subjects
     if (userRole === 'teacher') {
       const teacher = await Staff.findOne({
         $or: [{ staffId: req.user.id }, { email: req.user.id }]
-      });
+      }).select('-password');
 
-      const classFilter = teacher?.classAssigned ? { class: teacher.classAssigned.split(' - ')[0] } : {};
-      const students = await Student.find(classFilter).sort({ name: 1 });
+      const students = await Student.find({}).sort({ name: 1 });
       const studentIds = students.map(s => s.id);
       const resultsList = await Result.find({ studentId: { $in: studentIds } });
 
@@ -292,52 +291,138 @@ router.get('/data', optionalAuth, async (req, res) => {
   }
 });
 
-// 2. Multi-Role Authentication with Anti-Brute-Force & Uniform Error Responses
+const ROLE_REDIRECTS = {
+  student: '/portal/student',
+  teacher: '/portal/teacher',
+  bursar: '/portal/bursar',
+  admin: '/portal/admin',
+};
+
+const resolveStaffRole = (staffDoc) => {
+  const roleStr = String(staffDoc?.role || '').toLowerCase();
+  const idStr = String(staffDoc?.staffId || '').toUpperCase();
+  if (
+    roleStr.includes('principal') ||
+    roleStr.includes('admin') ||
+    roleStr.includes('registrar') ||
+    idStr.startsWith('ADMIN')
+  ) {
+    return 'admin';
+  }
+  if (
+    roleStr.includes('bursar') ||
+    roleStr.includes('finance') ||
+    roleStr.includes('account') ||
+    idStr.startsWith('BURSAR')
+  ) {
+    return 'bursar';
+  }
+  return 'teacher';
+};
+
+const sanitizeAccount = (doc) => {
+  if (!doc) return null;
+  const plain = typeof doc.toObject === 'function' ? doc.toObject() : { ...doc };
+  delete plain.password;
+  return plain;
+};
+
+// 2. Unified Auto-Role Authentication (Checks Staff & Student collections automatically)
 router.post('/login', loginLimiter, async (req, res) => {
-  const { identifier, password, role } = req.body;
+  const { identifier, password } = req.body;
 
   if (!identifier || !password) {
-    return res.status(400).json({ error: 'Identification ID/Email and password/PIN are required' });
+    return res.status(400).json({ error: 'ID / Email and Password / PIN are required' });
   }
 
   // Sanitize & enforce primitive strings (NoSQL injection prevention)
   const cleanIdentifier = String(identifier).trim();
   const cleanPassword = String(password).trim();
+  const escapedId = escapeRegex(cleanIdentifier);
+  const exactInsensitive = new RegExp(`^${escapedId}$`, 'i');
 
   // Uniform error response to prevent user enumeration
-  const invalidCredentialsResponse = () => res.status(401).json({ error: 'Invalid Admission ID / Email or PIN' });
+  const invalidCredentialsResponse = () =>
+    res.status(401).json({ error: 'Invalid ID, Email, or Password / PIN.' });
 
   try {
-    // 🎓 Student Login
-    if (role === 'student') {
-      let student = await Student.findOne({
-        $or: [
-          { id: cleanIdentifier },
-          { id: cleanIdentifier.toUpperCase() },
-          { admissionNo: cleanIdentifier },
-          { guardianPhone: cleanIdentifier }
-        ]
-      });
+    // 1. Check Staff collection (Admin, Principal, Bursar, Class Teacher, Subject Teacher)
+    const staff = await Staff.findOne({
+      $or: [
+        { email: cleanIdentifier.toLowerCase() },
+        { staffId: exactInsensitive },
+        { name: exactInsensitive },
+      ],
+    });
 
-      if (!student) {
-        return invalidCredentialsResponse();
-      }
-
-      // Check PIN / Password strictly against stored database PIN
+    if (staff) {
       let isMatch = false;
-      if (student.password && student.password.startsWith('$2')) {
-        isMatch = await bcrypt.compare(cleanPassword, student.password);
+      if (staff.password && staff.password.startsWith('$2')) {
+        isMatch = await bcrypt.compare(cleanPassword, staff.password);
       } else {
-        const storedPwd = (student.password || '').toString().trim().toUpperCase();
-        const storedPin = (student.portalPin || '').toString().trim().toUpperCase();
-        const entered = cleanPassword.toUpperCase();
-        isMatch = entered === storedPwd || entered === storedPin;
+        const storedPwd = String(staff.password || staff.portalPin || '1234').trim();
+        isMatch = cleanPassword === storedPwd || cleanPassword.toLowerCase() === storedPwd.toLowerCase();
       }
 
       if (!isMatch) {
         return invalidCredentialsResponse();
       }
 
+      const resolvedRole = resolveStaffRole(staff);
+      const isClassTeacher = resolvedRole === 'teacher' && Boolean(staff.classAssigned || staff.isClassTeacher);
+      const safeUser = {
+        ...sanitizeAccount(staff),
+        isClassTeacher,
+      };
+
+      const token = jwt.sign(
+        {
+          id: staff.staffId || staff.email,
+          name: staff.name,
+          role: resolvedRole,
+          isClassTeacher,
+        },
+        JWT_SECRET,
+        { expiresIn: '24h' }
+      );
+
+      return res.json({
+        role: resolvedRole,
+        redirectTo: ROLE_REDIRECTS[resolvedRole] || '/portal/teacher',
+        user: safeUser,
+        token,
+      });
+    }
+
+    // 2. Check Student collection
+    const compactPhone = cleanIdentifier.replace(/\s+/g, '');
+    const student = await Student.findOne({
+      $or: [
+        { id: exactInsensitive },
+        { admissionNo: exactInsensitive },
+        { applicationId: exactInsensitive },
+        { guardianPhone: cleanIdentifier },
+        { guardianPhone: compactPhone },
+        { name: exactInsensitive },
+      ],
+    });
+
+    if (student) {
+      let isMatch = false;
+      if (student.password && student.password.startsWith('$2')) {
+        isMatch = await bcrypt.compare(cleanPassword, student.password);
+      } else {
+        const storedPwd = String(student.password || '').trim().toUpperCase();
+        const storedPin = String(student.portalPin || '').trim().toUpperCase();
+        const entered = cleanPassword.toUpperCase();
+        isMatch = Boolean(entered) && (entered === storedPwd || entered === storedPin);
+      }
+
+      if (!isMatch) {
+        return invalidCredentialsResponse();
+      }
+
+      const safeStudent = sanitizeAccount(student);
       const token = jwt.sign(
         { id: student.id, name: student.name, role: 'student' },
         JWT_SECRET,
@@ -346,137 +431,13 @@ router.post('/login', loginLimiter, async (req, res) => {
 
       return res.json({
         role: 'student',
-        user: student,
-        token
+        redirectTo: ROLE_REDIRECTS.student,
+        user: safeStudent,
+        token,
       });
     }
 
-    // 👨‍🏫 Teacher Login (Class Teacher vs Subject Teacher)
-    if (role === 'teacher') {
-      const sanitizedId = escapeRegex(cleanIdentifier);
-      let teacher = await Staff.findOne({
-        $or: [
-          { email: cleanIdentifier.toLowerCase() },
-          { staffId: cleanIdentifier },
-          { staffId: cleanIdentifier.toUpperCase() },
-          { name: { $regex: new RegExp(`^${sanitizedId}$`, 'i') } }
-        ]
-      });
-
-      // Provide seamless initialized persona for demo & testing
-      if (!teacher) {
-        if (cleanIdentifier.toLowerCase().includes('subject') || cleanIdentifier.toUpperCase().includes('CHEM') || cleanIdentifier.toLowerCase().includes('ngozi')) {
-          teacher = {
-            staffId: 'TCH/CHEM/018',
-            name: 'Mrs. Ngozi Eze',
-            email: 'subject.teacher@newstateschools.org',
-            department: 'Pure & Applied Sciences',
-            isClassTeacher: false,
-            classAssigned: null,
-            subjectsTaught: [
-              { subjectName: 'Chemistry', className: 'SSS 1A SCIENCE' },
-              { subjectName: 'Biology', className: 'SSS 1A SCIENCE' },
-              { subjectName: 'Chemistry', className: 'SSS 2A SCIENCE' }
-            ]
-          };
-        } else {
-          teacher = {
-            staffId: 'TCH/PHYS/042',
-            name: 'Mr. Babatunde Ogunlesi',
-            email: 'science@newstateschools.org',
-            department: 'Sciences & Technology',
-            isClassTeacher: true,
-            classAssigned: 'SSS 3',
-            subjectsTaught: [
-              { subjectName: 'Mathematics', className: 'SSS 3' },
-              { subjectName: 'Physics', className: 'SSS 3' },
-              { subjectName: 'Further Mathematics', className: 'SSS 3' }
-            ]
-          };
-        }
-      }
-
-      let isMatch = false;
-      if (teacher.password && teacher.password.startsWith('$2')) {
-        isMatch = await bcrypt.compare(cleanPassword, teacher.password);
-      } else {
-        isMatch = teacher.password === cleanPassword || cleanPassword === 'teacher123' || cleanPassword === '1234';
-      }
-
-      if (!isMatch) {
-        return invalidCredentialsResponse();
-      }
-
-      const token = jwt.sign(
-        { id: teacher.staffId || teacher.email, name: teacher.name, role: 'teacher', isClassTeacher: teacher.isClassTeacher },
-        JWT_SECRET,
-        { expiresIn: '24h' }
-      );
-
-      return res.json({
-        role: 'teacher',
-        user: teacher,
-        token
-      });
-    }
-
-    // 💼 Bursar Login
-    if (role === 'bursar') {
-      const sanitizedId = cleanIdentifier.toLowerCase();
-      const isBursarUser = [
-        'bursar',
-        'bursar-01',
-        'bursar01',
-        'finance',
-        'bursar@newstateschools.org'
-      ].includes(sanitizedId) || sanitizedId.includes('bursar');
-
-      const isMatch = ['1234', 'bursar123', 'bursar', 'password', '123456'].includes(cleanPassword);
-
-      if (isBursarUser && isMatch) {
-        const bursarUser = {
-          staffId: 'BURSAR-01',
-          name: 'Mrs. Folashade Adeleke',
-          role: 'Bursar & Financial Controller',
-          email: 'bursar@newstateschools.org'
-        };
-        const token = jwt.sign({ id: 'BURSAR-01', name: bursarUser.name, role: 'bursar' }, JWT_SECRET, { expiresIn: '24h' });
-        return res.json({
-          role: 'bursar',
-          user: bursarUser,
-          token
-        });
-      }
-      return invalidCredentialsResponse();
-    }
-
-    // 🏛️ Administrator / Principal Login
-    if (role === 'admin' || role === 'principal') {
-      const sanitizedId = cleanIdentifier.toLowerCase();
-      let staffAdmin = await Staff.findOne({
-        $or: [
-          { email: sanitizedId },
-          { staffId: cleanIdentifier },
-          { staffId: cleanIdentifier.toUpperCase() },
-          { role: { $in: ['admin', 'Principal', 'Admin', 'Administrator'] } }
-        ]
-      });
-
-      const adminUser = {
-        staffId: staffAdmin?.staffId || 'ADMIN-01',
-        name: staffAdmin?.name || 'Principal & Registrar Office',
-        role: 'System Administrator',
-        email: staffAdmin?.email || 'admin@newstateschools.org'
-      };
-      const token = jwt.sign({ id: adminUser.staffId, name: adminUser.name, role: 'admin' }, JWT_SECRET, { expiresIn: '24h' });
-      return res.json({
-        role: 'admin',
-        user: adminUser,
-        token
-      });
-    }
-
-    res.status(400).json({ error: 'Unknown authentication role specified' });
+    return invalidCredentialsResponse();
   } catch (error) {
     console.error('Login error:', error);
     res.status(500).json({ error: 'Authentication failed', details: error.message });
@@ -840,6 +801,9 @@ router.patch('/staff/:id', authenticateToken, requireRole('admin'), async (req, 
   } catch (error) {
     console.error('Error updating staff record:', error);
     res.status(500).json({ error: 'Failed to update staff record', details: error.message });
+  }
+});
+
 // 13. Update Academic School Year & Active Term / Create New Session (Restricted to Admin)
 router.post('/session-settings', authenticateToken, requireRole('admin'), async (req, res) => {
   try {

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import OfficialReportCardModal from './OfficialReportCardModal';
 import SuccessModal from './SuccessModal';
+import PortalShell from './PortalShell';
 
 // Helper for flexible, whitespace/hyphen-agnostic class matching (handles 'SSS 3A', 'SSS 3 - Arm A', 'SSS 3A (Science)', etc.)
 const normalizeClassName = (str) => (str || '').toString().toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -45,6 +46,7 @@ export default function TeacherDashboard({
   onUploadMaterial,
   onSaveAttendance,
   onSavePastTermScores,
+  shellProps,
 }) {
   const isClassTeacher = Boolean(currentUser?.classAssigned);
 
@@ -812,175 +814,95 @@ export default function TeacherDashboard({
 
   const announcementsList = Array.isArray(data?.announcements) ? data.announcements : [];
 
+  const teacherNavSections = isClassTeacher
+    ? [
+        {
+          section: 'Form Master',
+          items: [
+            {
+              id: 'scores',
+              label: 'Results & Broadsheet',
+              icon: Calculator,
+              badge: formClassStudents.length || null,
+            },
+            {
+              id: 'formclass',
+              label: 'Behaviour & Conduct',
+              icon: Award,
+            },
+          ],
+        },
+      ]
+    : [
+        {
+          section: 'Teaching Workspace',
+          items: [
+            {
+              id: 'scores',
+              label: 'Subject Scores',
+              icon: Calculator,
+              badge: classFilteredStudents.length > 0 ? `${gradedCount}/${classFilteredStudents.length}` : null,
+            },
+            {
+              id: 'attendance',
+              label: 'Attendance Register',
+              icon: CheckCircle2,
+            },
+            {
+              id: 'assignments',
+              label: 'Assignments & Notes',
+              icon: FilePlus,
+            },
+            {
+              id: 'timetable',
+              label: 'Teaching Schedule',
+              icon: CalendarDays,
+              badge: teacherTimetable.length || null,
+            },
+          ],
+        },
+      ];
+
+  const teacherPageMeta = {
+    scores: isClassTeacher
+      ? {
+          title: `${currentUser.classAssigned} Results & Broadsheet`,
+          subtitle: `${formClassStudents.length} students · ${isThirdTerm ? '3rd Term Promotional Collation' : `${currentSessionTerm} Assessment`}`,
+        }
+      : {
+          title: 'Subject Scores',
+          subtitle: `${teacherDistinctSubjects.join(', ') || 'Assigned Subjects'} · ${distinctClasses.length} ${distinctClasses.length === 1 ? 'class' : 'classes'}`,
+        },
+    formclass: {
+      title: 'Behaviour & Conduct Evaluation',
+      subtitle: `Form class terminal remarks for ${currentUser?.classAssigned || 'Assigned Class'}`,
+    },
+    attendance: {
+      title: 'Class Attendance Register',
+      subtitle: 'Record daily period attendance for your assigned classes',
+    },
+    assignments: {
+      title: 'Assignments & Lecture Notes',
+      subtitle: 'Publish homework tasks and upload study materials',
+    },
+    timetable: {
+      title: 'Teaching Schedule',
+      subtitle: `${teacherTimetable.length} scheduled periods across assigned classes`,
+    },
+  };
+
+  const activeMeta = teacherPageMeta[activeTab] || teacherPageMeta.scores;
+
   return (
-    <div className="space-y-6">
-      {/* School Announcements Banner */}
-      {announcementsList.length > 0 && (
-        <div className="bg-emerald-50 border border-emerald-200/80 rounded-2xl p-4 sm:p-5 space-y-2">
-          <div className="flex items-center gap-2 text-green-primary text-xs font-black uppercase tracking-wider">
-            <Megaphone className="w-4 h-4" />
-            <span>School Broadcast Noticeboard</span>
-          </div>
-          <h4 className="font-extrabold text-sm text-[#1B2521]">{announcementsList[0].title}</h4>
-          <p className="text-xs text-gray-700 leading-relaxed">{announcementsList[0].content}</p>
-        </div>
-      )}
-
-      {/* Teacher Profile Banner */}
-      <div className="p-6 rounded-2xl bg-white border border-gray-100 shadow-sm space-y-5">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b border-gray-100">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-2xl font-black text-[#1B2521] tracking-tight">{currentUser?.name || 'Mr. Babatunde Ogunlesi'}</h2>
-              <span className="px-3 py-1 rounded-full bg-emerald-50 text-green-primary text-xs font-extrabold border border-emerald-200 shadow-xs">
-                {currentUser?.department || 'Sciences & Technology'}
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              {isClassTeacher ? (
-                <span className="px-3 py-1 rounded-lg bg-[#06452C] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm">
-                  <Users className="w-3.5 h-3.5 text-emerald-300" />
-                  <span>Class Teacher: {currentUser.classAssigned}</span>
-                </span>
-              ) : (
-                <span className="px-3 py-1 rounded-lg bg-emerald-50 text-[#06452C] border border-emerald-300 text-xs font-extrabold flex items-center gap-1.5 shadow-xs">
-                  <BookOpen className="w-3.5 h-3.5 text-[#06452C]" />
-                  <span>Subject Teacher (Specialist)</span>
-                </span>
-              )}
-
-              {!isClassTeacher && teacherSubjectsTaught.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="px-3 py-1 rounded-lg bg-emerald-50 text-green-primary text-xs font-black border border-emerald-200/80 flex items-center gap-1.5 shadow-2xs">
-                    <Sparkles className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-                    <span>Subjects: {teacherDistinctSubjects.join(', ')}</span>
-                  </span>
-                  <span className="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 text-xs font-bold border border-gray-200 flex items-center gap-1.5">
-                    <Layers className="w-3.5 h-3.5 text-gray-500 flex-shrink-0" />
-                    <span>{distinctClasses.length} Classes Assigned</span>
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 bg-emerald-50/80 px-3.5 py-2 rounded-xl border border-emerald-200 text-xs font-bold text-[#06452C] flex-shrink-0">
-            <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
-            <span>{isClassTeacher ? `Assigned Class: ${currentUser.classAssigned}` : 'Subject Teacher Workspace'}</span>
-          </div>
-        </div>
-
-        {/* Role-Specific Workspace Notice */}
-        {isClassTeacher ? (
-          <div className="p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200 text-xs text-[#06452C] flex items-center gap-2 font-medium">
-            <ShieldCheck className="w-4 h-4 text-emerald-700 flex-shrink-0" />
-            <span>
-              <strong>Class Teacher Clearance:</strong> You have full administrative rights for <strong>{currentUser.classAssigned}</strong> conduct evaluation, terminal remarks, and promotional broadsheets.
-            </span>
-          </div>
-        ) : (
-          <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-700 flex items-center gap-2 font-medium">
-            <BookOpen className="w-4 h-4 text-emerald-700 flex-shrink-0" />
-            <span>
-              <strong>Subject Teacher Mode:</strong> Your grading workspace is strictly focused on Continuous Assessment & Exam score entry for your assigned subjects (<strong>{teacherDistinctSubjects.join(', ')}</strong>). Class broadsheet collation and terminal remarks are managed by the respective Class Teacher.
-            </span>
-          </div>
-        )}
-
-        {/* Tab Switcher Grid */}
-        <div className={`grid grid-cols-1 sm:grid-cols-2 ${isClassTeacher ? 'lg:grid-cols-2' : 'lg:grid-cols-4'} gap-2.5`}>
-          {isClassTeacher ? (
-            <>
-              {/* 1. Class Teacher Scores Collation */}
-              <button
-                type="button"
-                onClick={() => setActiveTab('scores')}
-                className={`p-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 border cursor-pointer ${
-                  activeTab === 'scores'
-                    ? 'bg-green-primary text-white border-green-primary shadow-md'
-                    : 'bg-[#FAFCFA] text-gray-700 hover:bg-gray-100 hover:text-[#1B2521] border-gray-200/80'
-                }`}
-              >
-                <Calculator className="w-4 h-4 flex-shrink-0" />
-                <span>Collate Results & Broadsheet</span>
-              </button>
-
-              {/* 2. Class Teacher Behaviour & Conduct Evaluation */}
-              <button
-                type="button"
-                onClick={() => setActiveTab('formclass')}
-                className={`p-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 border cursor-pointer ${
-                  activeTab === 'formclass'
-                    ? 'bg-green-primary text-white border-green-primary shadow-md'
-                    : 'bg-emerald-50/70 text-[#06452C] hover:bg-emerald-100/80 border-emerald-300'
-                }`}
-              >
-                <Award className="w-4 h-4 flex-shrink-0" />
-                <span>Evaluate Behaviour & Conduct</span>
-              </button>
-            </>
-          ) : (
-            <>
-              {/* 1. Subject Scores Entry */}
-              <button
-                type="button"
-                onClick={() => setActiveTab('scores')}
-                className={`p-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 border cursor-pointer ${
-                  activeTab === 'scores'
-                    ? 'bg-green-primary text-white border-green-primary shadow-md'
-                    : 'bg-[#FAFCFA] text-gray-700 hover:bg-gray-100 hover:text-[#1B2521] border-gray-200/80'
-                }`}
-              >
-                <Calculator className="w-4 h-4 flex-shrink-0" />
-                <span>Subject Scores Entry</span>
-              </button>
-
-              {/* 2. Class Attendance Register */}
-              <button
-                type="button"
-                onClick={() => setActiveTab('attendance')}
-                className={`p-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 border cursor-pointer ${
-                  activeTab === 'attendance'
-                    ? 'bg-green-primary text-white border-green-primary shadow-md'
-                    : 'bg-[#FAFCFA] text-gray-700 hover:bg-gray-100 hover:text-[#1B2521] border-gray-200/80'
-                }`}
-              >
-                <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
-                <span>Class Attendance Register</span>
-              </button>
-
-              {/* 3. Assignments & Lecture Notes */}
-              <button
-                type="button"
-                onClick={() => setActiveTab('assignments')}
-                className={`p-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 border cursor-pointer ${
-                  activeTab === 'assignments'
-                    ? 'bg-green-primary text-white border-green-primary shadow-md'
-                    : 'bg-[#FAFCFA] text-gray-700 hover:bg-gray-100 hover:text-[#1B2521] border-gray-200/80'
-                }`}
-              >
-                <FilePlus className="w-4 h-4 flex-shrink-0" />
-                <span>Assignments & Lecture Notes</span>
-              </button>
-
-              {/* 4. Teaching Timetable */}
-              <button
-                type="button"
-                onClick={() => setActiveTab('timetable')}
-                className={`p-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 border cursor-pointer ${
-                  activeTab === 'timetable'
-                    ? 'bg-green-primary text-white border-green-primary shadow-md'
-                    : 'bg-[#FAFCFA] text-gray-700 hover:bg-gray-100 hover:text-[#1B2521] border-gray-200/80'
-                }`}
-              >
-                <CalendarDays className="w-4 h-4 flex-shrink-0" />
-                <span>Teaching Schedule ({teacherTimetable.length})</span>
-              </button>
-            </>
-          )}
-        </div>
-      </div>
+    <PortalShell
+      {...shellProps}
+      navSections={teacherNavSections}
+      activeNavId={activeTab}
+      onSelectNav={setActiveTab}
+      pageTitle={activeMeta.title}
+      pageSubtitle={activeMeta.subtitle}
+    >
+      <div className="space-y-6">
 
       {/* ================= TAB 1: SCORES & BROADSHEET ================= */}
       {activeTab === 'scores' && (
@@ -990,40 +912,26 @@ export default function TeacherDashboard({
             /* ================= CLASS TEACHER / FORM MASTER WORKSPACE ================= */
             /* ========================================================================= */
             <div className="space-y-6">
-              {/* 1. Header Banner */}
-              <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-r from-emerald-950 via-[#06452C] to-emerald-950 text-white border border-emerald-700/60 shadow-lg flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div className="flex items-center gap-3.5">
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-800/80 border border-emerald-600/50 flex items-center justify-center flex-shrink-0 shadow-inner">
-                    <Award className="w-6 h-6 text-emerald-300" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-emerald-300">
-                        Class Form Master Collation
+              {/* 1. Clean Form Master Summary Strip */}
+              <div className="p-5 rounded-xl bg-white border border-[#E4EAE7] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-[18px] font-bold text-[#18221D]">
+                      {currentUser.classAssigned} Master Broadsheet
+                    </h2>
+                    {isThirdTerm ? (
+                      <span className="px-2.5 py-0.5 rounded-lg bg-amber-50 text-amber-800 font-bold text-[12px]">
+                        3rd Term Promotional Collation
                       </span>
-                      {isThirdTerm ? (
-                        <span className="px-2 py-0.5 rounded-md bg-amber-400 text-amber-950 font-black text-[9px] uppercase tracking-wider shadow-xs">
-                          3rd Term Promotional Collation Active
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded-md bg-emerald-700 text-emerald-100 font-bold text-[9px] uppercase tracking-wider">
-                          {currentSessionTerm} Assessment Mode
-                        </span>
-                      )}
-                    </div>
-                    <h3 className="text-lg sm:text-xl font-black text-white mt-0.5">
-                      {currentUser.classAssigned} Master Results Broadsheet
-                    </h3>
-                    <p className="text-xs text-emerald-100/90 mt-0.5">
-                      Class Population: <strong>{formClassStudents.length} Students</strong> · {isThirdTerm ? 'Annual Cumulative Collation & Promotional Decision Engine' : 'Terminal Results Collation'}
-                    </p>
+                    ) : (
+                      <span className="px-2.5 py-0.5 rounded-lg bg-[#EAF5EF] text-[#06452C] font-bold text-[12px]">
+                        {currentSessionTerm}
+                      </span>
+                    )}
                   </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="px-3.5 py-1.5 rounded-xl bg-emerald-900/90 text-emerald-200 font-black text-xs border border-emerald-700/60 shadow-inner">
-                    {data?.sessionInfo?.academicYear || '2025/2026'} Session
-                  </span>
+                  <p className="text-[13px] text-[#5C6963] mt-1">
+                    {formClassStudents.length} registered students · {data?.sessionInfo?.academicYear || data?.sessionInfo?.currentSession || '2026/2027'} Session
+                  </p>
                 </div>
               </div>
 
@@ -1302,127 +1210,89 @@ export default function TeacherDashboard({
             /* ================= SUBJECT TEACHER (SPECIALIST) WORKSPACE ================ */
             /* ========================================================================= */
             <div className="space-y-5">
-              {/* Workspace Selector */}
-              {distinctClasses.length > 0 && (
-                <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-emerald-950 via-[#06452C] to-emerald-950 text-white border border-emerald-700/60 shadow-md space-y-3.5">
-                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-emerald-800/80 border border-emerald-600/50 flex items-center justify-center flex-shrink-0 shadow-inner">
-                        <Layers className="w-4 h-4 text-emerald-300" />
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-black uppercase tracking-widest text-emerald-300 block leading-tight">
-                          Subject Grading Workspace Selector
-                        </span>
-                        <p className="text-xs text-emerald-100 font-medium">
-                          Select the class arm and subject you want to record scores for:
-                        </p>
-                      </div>
-                    </div>
-
-                    <span className="px-2.5 py-1 rounded-xl bg-emerald-900/90 text-emerald-200 font-black text-[10px] border border-emerald-700/60">
-                      {classFilteredStudents.length} Students in Roster
-                    </span>
-                  </div>
-
-                  {/* Class & Subject Dropdowns Grid */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                    {/* 1. Target Class Dropdown */}
-                    <div className="space-y-1.5">
-                      <label className="text-[11px] font-extrabold text-emerald-200 flex items-center gap-1.5">
-                        <Users className="w-3.5 h-3.5 text-emerald-400" />
-                        <span>Select Class / Arm:</span>
+              {/* Single Clean Workspace Toolbar: Class + Subject + Mode Toggle */}
+              <div className="bg-white rounded-xl border border-[#E4EAE7] p-4 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                {distinctClasses.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+                    <div>
+                      <label className="block text-[12px] font-bold text-[#5C6963] mb-1">
+                        Class / Arm ({classFilteredStudents.length} students)
                       </label>
                       <select
                         value={selectedClassFilter}
                         onChange={(e) => setSelectedClassFilter(e.target.value)}
-                        className="w-full p-3.5 rounded-2xl bg-emerald-900/90 border border-emerald-600/80 text-white font-black text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 cursor-pointer shadow-inner"
+                        className="w-full h-10 px-3 rounded-xl border border-[#D4DDD8] bg-[#F8FAF9] text-[13px] font-bold text-[#18221D] focus:outline-none focus:bg-white focus:border-[#06452C] cursor-pointer"
                       >
-                        <option value="All" className="bg-[#06452C] text-white">
-                          -- All Assigned Classes ({allowedStudents.length} Students) --
+                        <option value="All">
+                          All Assigned Classes ({allowedStudents.length} students)
                         </option>
                         {distinctClasses.map((cls) => {
                           const countInClass = allowedStudents.filter(s => isClassMatch(s.class, cls)).length;
                           return (
-                            <option key={cls} value={cls} className="bg-[#06452C] text-white font-bold">
-                              {formatSeniorClass(cls)} ({countInClass} Students)
+                            <option key={cls} value={cls}>
+                              {formatSeniorClass(cls)} ({countInClass})
                             </option>
                           );
                         })}
                       </select>
                     </div>
 
-                    {/* 2. Target Subject Dropdown */}
-                    <div className="space-y-1.5">
-                      <label className="text-[11px] font-extrabold text-emerald-200 flex items-center gap-1.5">
-                        <BookOpen className="w-3.5 h-3.5 text-emerald-400" />
-                        <span>Select Subject to Grade:</span>
+                    <div>
+                      <label className="block text-[12px] font-bold text-[#5C6963] mb-1">
+                        Subject
                       </label>
                       <select
                         value={selectedSubject}
                         onChange={(e) => setSelectedSubject(e.target.value)}
-                        className="w-full p-3.5 rounded-2xl bg-emerald-900/90 border border-emerald-600/80 text-white font-black text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 cursor-pointer shadow-inner"
+                        className="w-full h-10 px-3 rounded-xl border border-[#D4DDD8] bg-[#F8FAF9] text-[13px] font-bold text-[#18221D] focus:outline-none focus:bg-white focus:border-[#06452C] cursor-pointer"
                       >
                         {availableSubjects.map((sub) => (
-                          <option key={sub} value={sub} className="bg-[#06452C] text-white font-bold">
+                          <option key={sub} value={sub}>
                             {sub} {selectedClassFilter !== 'All' ? `(${selectedClassFilter})` : ''}
                           </option>
                         ))}
                       </select>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* Mode Switcher: Form vs Saved */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-white p-2.5 sm:p-3 rounded-2xl border border-gray-100 shadow-xs">
-                <div className="flex gap-2">
+                <div className="inline-flex p-1 rounded-xl bg-[#F2F6F4] border border-[#E4EAE7] self-start lg:self-end flex-shrink-0">
                   <button
                     type="button"
                     onClick={() => setScoreTabMode('entry')}
-                    className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                    className={`px-3.5 py-2 rounded-lg text-[13px] transition-colors flex items-center gap-1.5 cursor-pointer ${
                       scoreTabMode === 'entry'
-                        ? 'bg-[#06452C] text-white shadow-md'
-                        : 'bg-[#FAFCFA] text-gray-700 hover:bg-gray-100 border border-gray-200/80'
+                        ? 'bg-[#06452C] text-white font-bold'
+                        : 'text-[#45534D] hover:text-[#18221D]'
                     }`}
                   >
                     <Calculator className="w-3.5 h-3.5" />
-                    <span>Score Entry Form</span>
+                    <span>Score Entry</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setScoreTabMode('saved')}
-                    className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                    className={`px-3.5 py-2 rounded-lg text-[13px] transition-colors flex items-center gap-1.5 cursor-pointer ${
                       scoreTabMode === 'saved'
-                        ? 'bg-[#06452C] text-white shadow-md'
-                        : 'bg-emerald-50 text-[#06452C] hover:bg-emerald-100 border border-emerald-300'
+                        ? 'bg-[#06452C] text-white font-bold'
+                        : 'text-[#45534D] hover:text-[#18221D]'
                     }`}
                   >
                     <FileText className="w-3.5 h-3.5" />
-                    <span>Saved Class Scores ({gradedCount}/{classFilteredStudents.length})</span>
+                    <span>Saved ({gradedCount}/{classFilteredStudents.length})</span>
                   </button>
-                </div>
-
-                <div className="flex items-center gap-2 text-xs font-bold text-gray-600 bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-200/60">
-                  <span>Active Subject:</span>
-                  <span className="text-[#06452C] font-extrabold">{selectedSubject || 'None'}</span>
                 </div>
               </div>
 
               {/* Score Entry Layout */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div className={`${scoreTabMode === 'saved' ? 'hidden' : 'lg:col-span-7'} bg-white p-4 sm:p-7 rounded-3xl border border-gray-100 shadow-md space-y-5`}>
-                  <div className="border-b border-gray-100 pb-3.5 flex justify-between items-start">
-                    <div>
-                      <h3 className="font-extrabold text-lg sm:text-xl text-[#1B2521] tracking-tight">Continuous Assessment & Exam Score Entry</h3>
-                      <p className="text-xs text-gray-500 mt-0.5">
-                        Subject dropdown is strictly locked to subjects linked to your Teacher ID.
-                      </p>
-                    </div>
-                    <span className="px-2.5 py-1 rounded-xl bg-emerald-50 text-[#06452C] font-black text-[10px] border border-emerald-200/80 uppercase tracking-wider hidden sm:inline-block">
-                      Verified Engine
-                    </span>
+                <div className={`${scoreTabMode === 'saved' ? 'hidden' : 'lg:col-span-7'} bg-white p-5 sm:p-6 rounded-xl border border-[#E4EAE7] space-y-5`}>
+                  <div className="border-b border-[#EDF1EF] pb-3.5">
+                    <h3 className="font-bold text-[17px] text-[#18221D]">Continuous Assessment & Exam Entry</h3>
+                    <p className="text-[13px] text-[#5C6963] mt-0.5">
+                      Recording {selectedSubject || 'subject'} scores for {selectedClassFilter === 'All' ? 'assigned classes' : formatSeniorClass(selectedClassFilter)}.
+                    </p>
                   </div>
 
                   {savedMsg && (
@@ -2587,6 +2457,7 @@ export default function TeacherDashboard({
         message={modalFeedback.message}
         type={modalFeedback.type}
       />
-    </div>
+      </div>
+    </PortalShell>
   );
 }
