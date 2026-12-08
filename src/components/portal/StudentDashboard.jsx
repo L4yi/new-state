@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import OfficialReportCardModal from './OfficialReportCardModal';
 import PortalShell from './PortalShell';
+import { MetricCard, StatusBadge, EmptyState } from './PortalUI';
 import { printDocument } from '../../utils/printUtils';
 
 // Helper to extract clean 2-letter uppercase initials without brackets or titles
@@ -270,25 +271,38 @@ export default function StudentDashboard({ data, onUploadReceipt, currentStudent
 
   const activeNavItem = navigationItems.find((item) => item.id === activeTab);
 
+  const studentMobileTabs = [
+    { id: 'results', label: 'Term Results', shortLabel: 'Results', icon: BarChart3 },
+    { id: 'timetable', label: 'Class Timetable', shortLabel: 'Timetable', icon: Calendar },
+    { id: 'assignments', label: 'Assignments', shortLabel: 'Tasks', icon: FileText },
+    {
+      id: 'fees',
+      label: 'School Fees',
+      shortLabel: 'Fees',
+      icon: CreditCard,
+      badge: student.feeStatus !== 'Approved' ? '!' : null,
+      badgeTone: student.feeStatus !== 'Approved' ? 'alert' : 'default',
+    },
+  ];
+
+  const termAverage = useMemo(() => {
+    if (!displayedResults.length) return '—';
+    const sum = displayedResults.reduce((acc, r) => acc + (Number(r.total) || 0), 0);
+    return `${(sum / displayedResults.length).toFixed(1)}%`;
+  }, [displayedResults]);
+
   return (
     <PortalShell
       {...shellProps}
       navSections={studentNavSections}
+      mobileTabs={studentMobileTabs}
       activeNavId={activeTab}
       onSelectNav={setActiveTab}
       pageTitle={activeNavItem?.label || 'Student Portal'}
       pageSubtitle={`${student?.id || currentStudentId} · ${student?.class || 'SSS 3'} · ${student?.house || 'Red House'}`}
       topBarActions={
         <div className="flex items-center justify-between md:justify-end gap-2 w-full md:w-auto">
-          <span
-            className={`px-2.5 py-1 rounded-lg text-[12px] font-bold whitespace-nowrap ${
-              student.feeStatus === 'Approved'
-                ? 'bg-[#EAF5EF] text-[#06452C]'
-                : 'bg-amber-50 text-amber-800'
-            }`}
-          >
-            Fee: {student.feeStatus}
-          </span>
+          <StatusBadge label={`Fee: ${student.feeStatus}`} tone={student.feeStatus === 'Approved' ? 'success' : 'warning'} />
           <button
             type="button"
             onClick={() => setShowReportModal(true)}
@@ -300,18 +314,31 @@ export default function StudentDashboard({ data, onUploadReceipt, currentStudent
         </div>
       }
       sidebarFooter={
-        <div className="px-3 py-2 rounded-xl bg-[#F5F7F6] text-[12px] text-[#5C6963]">
+        <div className="px-3 py-2.5 rounded-xl bg-[#F5F7F6] text-[12px] text-[#5C6963]">
           <div className="font-bold text-[#18221D]">ICT Helpdesk</div>
-          <div>0813 400 0644</div>
+          <div className="tabular-nums">0813 400 0644</div>
         </div>
       }
     >
-      <div className="space-y-6">
-        <div className="space-y-6">
+      <div className="space-y-5">
+        <div className="space-y-5">
 
       {/* 1. Results Tab */}
       {activeTab === 'results' && (
-        <div className="bg-white rounded-xl p-4 sm:p-6 border border-[#E4EAE7] space-y-5">
+        <div className="space-y-5">
+          {/* Quick Term Summary Metrics */}
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+            <MetricCard label="Subjects" value={displayedResults.length} sublabel="Graded" />
+            <MetricCard label="Average" value={termAverage} sublabel={selectedTermArchive} tone="brand" />
+            <MetricCard
+              label="Fee Status"
+              value={student.feeStatus}
+              sublabel={student.feeAmount || '₦125,000'}
+              tone={student.feeStatus === 'Approved' ? 'brand' : 'amber'}
+            />
+          </div>
+
+          <div className="bg-white rounded-xl p-4 sm:p-6 border border-[#E4EAE7] space-y-5">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3.5">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -494,33 +521,33 @@ export default function StudentDashboard({ data, onUploadReceipt, currentStudent
 
           {/* 2. TABLE VIEW */}
           {resultViewMode === 'table' && (
-            <div className="overflow-x-auto rounded-2xl border border-gray-200">
-              <table className="w-full text-left text-xs border-collapse">
+            <div className="overflow-x-auto rounded-xl border border-[#E4EAE7]">
+              <table className="w-full text-left text-[13px] border-collapse">
                 <thead>
-                  <tr className="bg-gray-50 text-gray-600 font-bold border-b border-gray-200">
-                    <th className="p-3">Subject</th>
-                    <th className="p-3">CA 1 (20)</th>
-                    <th className="p-3">CA 2 (20)</th>
-                    <th className="p-3">Exam (60)</th>
-                    <th className="p-3">Total (100)</th>
-                    <th className="p-3">Grade</th>
-                    <th className="p-3">Remark</th>
+                  <tr className="bg-[#F8FAF9] text-[#5C6963] font-bold border-b border-[#E4EAE7]">
+                    <th className="py-3 px-4">Subject</th>
+                    <th className="py-3 px-3 text-right">CA 1</th>
+                    <th className="py-3 px-3 text-right">CA 2</th>
+                    <th className="py-3 px-3 text-right">Exam</th>
+                    <th className="py-3 px-3 text-right">Total</th>
+                    <th className="py-3 px-3 text-center">Grade</th>
+                    <th className="py-3 px-4">Remark</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 bg-white">
+                <tbody className="divide-y divide-[#EDF1EF] bg-white tabular-nums">
                   {displayedResults.map((r, idx) => (
-                    <tr key={idx} className="hover:bg-gray-50/50">
-                      <td className="p-3 font-bold text-[#1B2521]">{r.subject}</td>
-                      <td className="p-3">{r.ca1}</td>
-                      <td className="p-3">{r.ca2}</td>
-                      <td className="p-3">{r.exam}</td>
-                      <td className="p-3 font-bold text-green-primary">{r.total}</td>
-                      <td className="p-3">
-                        <span className="px-2 py-0.5 rounded bg-green-100 text-green-800 font-bold text-[11px]">
+                    <tr key={idx} className="hover:bg-[#FAFDFB]">
+                      <td className="py-3 px-4 font-bold text-[#18221D]">{r.subject}</td>
+                      <td className="py-3 px-3 text-right text-[#5C6963]">{r.ca1}</td>
+                      <td className="py-3 px-3 text-right text-[#5C6963]">{r.ca2}</td>
+                      <td className="py-3 px-3 text-right text-[#5C6963]">{r.exam}</td>
+                      <td className="py-3 px-3 text-right font-bold text-[#06452C]">{r.total}</td>
+                      <td className="py-3 px-3 text-center">
+                        <span className="px-2 py-0.5 rounded-lg bg-[#EAF5EF] text-[#06452C] font-bold text-[12px]">
                           {r.grade}
                         </span>
                       </td>
-                      <td className="p-3 text-gray-600">{r.remark}</td>
+                      <td className="py-3 px-4 text-[#5C6963]">{r.remark}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -529,60 +556,56 @@ export default function StudentDashboard({ data, onUploadReceipt, currentStudent
           )}
         </>
       )}
-    </div>
-  )}
+          </div>
+        </div>
+      )}
 
       {/* 2. Timetable Tab */}
       {activeTab === 'timetable' && (
-        <div className="bg-white rounded-3xl p-5 sm:p-6 border border-gray-100 shadow-sm space-y-5">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-gray-100 pb-4">
+        <div className="bg-white rounded-xl p-4 sm:p-6 border border-[#E4EAE7] space-y-5">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-[#EDF1EF] pb-4">
             <div>
-              <div className="flex items-center gap-2 text-green-primary text-xs font-bold uppercase tracking-wider mb-1">
-                <CalendarDays className="w-4 h-4" />
-                <span>Class Academic Schedule</span>
-              </div>
-              <h3 className="font-extrabold text-lg text-[#1B2521]">Personal Weekly Timetable — {student.class || 'SSS 3'}</h3>
-              <p className="text-xs text-gray-500 mt-0.5">
-                Weekly period timetable for {activeSchoolSession} ({activeSchoolTerm}).
+              <h3 className="font-bold text-[17px] text-[#18221D]">Weekly Schedule · {student.class || 'SSS 3'}</h3>
+              <p className="text-[13px] text-[#5C6963] mt-0.5">
+                {activeSchoolSession} Session · {activeSchoolTerm}
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setShowPrintTimetable(true)}
-                className="px-3.5 py-2 rounded-xl text-xs font-bold text-green-primary bg-green-light border border-green-primary/20 hover:bg-emerald-100 flex items-center gap-1.5 cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>Print Timetable</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowPrintTimetable(true)}
+              className="w-full sm:w-auto px-3.5 py-2 rounded-xl text-[13px] font-bold text-[#06452C] bg-[#EAF5EF] hover:bg-[#DCEEE4] flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <Printer className="w-4 h-4" />
+              <span>Print Timetable</span>
+            </button>
           </div>
 
-          {/* Day Selector Pills */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          {/* Day Selector (Horizontally scrollable on mobile) */}
+          <div className="flex overflow-x-auto scrollbar-none items-center gap-1.5 -mx-4 px-4 sm:mx-0 sm:px-0">
             {['All', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map((day) => (
               <button
                 key={day}
                 type="button"
                 onClick={() => setSelectedTimetableDay(day)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3.5 py-2 rounded-xl text-[13px] transition-colors cursor-pointer whitespace-nowrap flex-shrink-0 ${
                   selectedTimetableDay === day
-                    ? 'bg-[#06452C] text-white shadow-xs'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    ? 'bg-[#06452C] text-white font-bold'
+                    : 'bg-[#F5F7F6] text-[#45534D] hover:bg-[#EAEFED]'
                 }`}
               >
-                {day === 'All' ? '📅 Full Week' : day}
+                {day === 'All' ? 'All Days' : day}
               </button>
             ))}
           </div>
 
           {/* Timetable Cards by Day */}
           {studentTimetable.length === 0 ? (
-            <div className="p-8 text-center bg-gray-50 rounded-2xl border border-gray-200 space-y-2">
-              <CalendarDays className="w-8 h-8 text-gray-400 mx-auto" />
-              <p className="text-xs font-bold text-gray-600">No timetable periods scheduled yet for your class.</p>
-            </div>
+            <EmptyState
+              icon={CalendarDays}
+              title="No timetable scheduled yet"
+              description="Class periods for this term will appear here once published by administration."
+            />
           ) : (
             <div className="space-y-5">
               {(selectedTimetableDay === 'All' ? ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] : [selectedTimetableDay]).map((day) => {
@@ -590,39 +613,39 @@ export default function StudentDashboard({ data, onUploadReceipt, currentStudent
                 if (daySlots.length === 0) return null;
 
                 return (
-                  <div key={day} className="space-y-3">
-                    <div className="flex items-center gap-2 px-1">
-                      <span className="w-2.5 h-2.5 rounded-full bg-green-primary" />
-                      <h4 className="text-xs font-black text-[#1B2521] uppercase tracking-wider">{day}</h4>
-                      <span className="text-[11px] text-gray-400 font-medium">({daySlots.length} Periods)</span>
+                  <div key={day} className="space-y-2.5">
+                    <div className="flex items-center justify-between px-0.5">
+                      <h4 className="text-[14px] font-bold text-[#18221D]">{day}</h4>
+                      <span className="text-[12px] text-[#5C6963] tabular-nums">{daySlots.length} periods</span>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                       {daySlots.map((slot) => (
                         <div
                           key={slot.id}
-                          className="p-4 rounded-2xl border border-gray-200 bg-[#FAFCFA] hover:border-emerald-300 transition-all space-y-2 shadow-xs"
+                          className="p-3.5 sm:p-4 rounded-xl border border-[#E4EAE7] bg-[#F8FAF9] hover:border-[#06452C]/30 transition-colors space-y-2"
                         >
-                          <div className="flex justify-between items-start">
-                            <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 font-black text-[10px]">
+                          <div className="flex justify-between items-center gap-2">
+                            <span className="px-2 py-0.5 rounded-lg bg-[#EAF5EF] text-[#06452C] font-bold text-[11px]">
                               {slot.period || 'Period'}
                             </span>
-                            <span className="text-[11px] font-bold text-gray-500 flex items-center gap-1">
-                              <Clock className="w-3 h-3 text-gray-400" />
+                            <span className="text-[12px] text-[#5C6963] tabular-nums flex items-center gap-1">
+                              <Clock className="w-3.5 h-3.5 text-[#8A9791]" />
                               {slot.time}
                             </span>
                           </div>
 
-                          <h5 className="font-extrabold text-sm text-[#1B2521] pt-0.5">{slot.subject}</h5>
+                          <div className="font-bold text-[14px] text-[#18221D]">{slot.subject}</div>
 
-                          <div className="text-xs text-gray-600 flex items-center gap-1.5">
-                            <User className="w-3.5 h-3.5 text-emerald-700 flex-shrink-0" />
-                            <span className="truncate">{slot.teacherName || 'Subject Teacher'}</span>
-                          </div>
-
-                          <div className="text-[11px] text-gray-500 flex items-center gap-1.5 pt-1 border-t border-gray-100">
-                            <MapPin className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
-                            <span className="truncate">{slot.room || 'Classroom'}</span>
+                          <div className="flex items-center justify-between gap-2 text-[12px] text-[#5C6963] pt-1.5 border-t border-[#E8EEEB]">
+                            <span className="truncate flex items-center gap-1.5">
+                              <User className="w-3.5 h-3.5 text-[#06452C] flex-shrink-0" />
+                              <span className="truncate">{slot.teacherName || 'Subject Teacher'}</span>
+                            </span>
+                            <span className="truncate flex items-center gap-1 flex-shrink-0">
+                              <MapPin className="w-3.5 h-3.5 text-[#8A9791]" />
+                              <span>{slot.room || 'Classroom'}</span>
+                            </span>
                           </div>
                         </div>
                       ))}
@@ -637,85 +660,74 @@ export default function StudentDashboard({ data, onUploadReceipt, currentStudent
 
       {/* 3. Assignments Tab */}
       {activeTab === 'assignments' && (
-        <div className="bg-white rounded-3xl p-5 sm:p-6 border border-gray-100 shadow-sm space-y-5">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-gray-100 pb-4">
+        <div className="bg-white rounded-xl p-4 sm:p-6 border border-[#E4EAE7] space-y-5">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-[#EDF1EF] pb-4">
             <div>
-              <div className="flex items-center gap-2 text-green-primary text-xs font-bold uppercase tracking-wider mb-1">
-                <FileText className="w-4 h-4" />
-                <span>Class Homework & Tasks</span>
-              </div>
-              <h3 className="font-extrabold text-lg text-[#1B2521]">Homework & Digital Assignments</h3>
-              <p className="text-xs text-gray-500">
-                Assigned coursework for {student.class || 'your class'}. Complete written tasks in your physical notebooks.
+              <h3 className="font-bold text-[17px] text-[#18221D]">Class Homework & Tasks</h3>
+              <p className="text-[13px] text-[#5C6963] mt-0.5">
+                Complete written tasks in your class notebooks for physical marking.
               </p>
             </div>
-            <span className="px-3 py-1 rounded-full bg-emerald-50 text-[#06452C] font-black text-xs border border-emerald-200">
-              {studentAssignments.length} Active Tasks
-            </span>
-          </div>
-
-          <div className="p-3.5 bg-emerald-50/60 border border-emerald-200/80 rounded-2xl text-xs text-[#06452C] font-medium flex items-center gap-2">
-            <span>📝</span>
-            <span>
-              <strong>Submission Guideline:</strong> All assignments are to be completed in standard school notebooks for physical marking by your subject teachers.
+            <span className="px-2.5 py-1 rounded-lg bg-[#EAF5EF] text-[#06452C] font-bold text-[12px] tabular-nums whitespace-nowrap">
+              {studentAssignments.length} active
             </span>
           </div>
 
           {studentAssignments.length === 0 ? (
-            <div className="p-8 text-center bg-gray-50 rounded-2xl border border-gray-200 space-y-2">
-              <FileText className="w-8 h-8 text-gray-400 mx-auto" />
-              <p className="text-xs font-bold text-gray-600">No homework or assignments currently posted for your class.</p>
-            </div>
+            <EmptyState
+              icon={FileText}
+              title="No active assignments"
+              description="Homework posted by your subject teachers will appear here."
+            />
           ) : (
             <div className="space-y-3">
               {studentAssignments.map((asn) => (
                 <div
                   key={asn.id || asn._id}
-                  className="p-5 rounded-2xl border border-gray-200 bg-[#FAFCFA] hover:border-emerald-300 transition-all space-y-3 shadow-xs"
+                  className="p-4 sm:p-5 rounded-xl border border-[#E4EAE7] bg-[#F8FAF9] space-y-2.5"
                 >
-                  <div className="flex flex-wrap justify-between items-start gap-2">
+                  <div className="flex flex-wrap justify-between items-center gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-md bg-[#06452C] text-white font-extrabold text-[10px]">
+                      <span className="px-2.5 py-0.5 rounded-lg bg-[#06452C] text-white font-bold text-[12px]">
                         {asn.subject}
                       </span>
                       {asn.targetClass && (
-                        <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 font-bold text-[10px]">
-                          🎯 {asn.targetClass}
+                        <span className="px-2 py-0.5 rounded-lg bg-[#EAF5EF] text-[#06452C] font-bold text-[12px]">
+                          {asn.targetClass}
                         </span>
                       )}
                     </div>
-                    <span className="text-[11px] font-bold text-gray-500 flex items-center gap-1 bg-gray-100 px-2.5 py-1 rounded-lg">
+                    <span className="text-[12px] text-[#5C6963] tabular-nums flex items-center gap-1">
                       <Clock className="w-3.5 h-3.5 text-amber-600" />
-                      <span>Due: {asn.dueDate || 'End of Week'}</span>
+                      <span>Due {asn.dueDate || 'End of Week'}</span>
                     </span>
                   </div>
 
                   <div>
-                    <h4 className="font-extrabold text-sm text-[#1B2521]">{asn.title}</h4>
-                    <p className="text-xs text-gray-600 mt-1 leading-relaxed whitespace-pre-line">{asn.desc}</p>
+                    <h4 className="font-bold text-[15px] text-[#18221D]">{asn.title}</h4>
+                    <p className="text-[13px] text-[#5C6963] mt-1 leading-relaxed whitespace-pre-line">{asn.desc}</p>
                   </div>
 
-                  {/* Attachment / Web Resource Link */}
                   {(asn.attachmentName || asn.attachmentUrl || asn.attachmentType !== 'none') && (
-                    <div className="pt-2 border-t border-gray-100 flex flex-wrap items-center gap-2">
+                    <div className="pt-2 border-t border-[#E8EEEB] flex flex-wrap items-center gap-2">
                       {asn.attachmentType === 'link' || asn.linkUrl ? (
                         <a
                           href={asn.attachmentUrl || asn.linkUrl || '#'}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold flex items-center gap-1.5 transition-colors"
+                          className="px-3 py-1.5 rounded-lg bg-white border border-[#D4DDD8] hover:border-[#06452C] text-[#06452C] text-[12px] font-bold flex items-center gap-1.5 transition-colors"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
-                          <span>Open Resource Link</span>
+                          <span>Open Resource</span>
                         </a>
                       ) : (
                         <button
                           type="button"
                           onClick={() => alert(`Downloading attachment: ${asn.attachmentName || 'Assignment_Worksheet.pdf'}`)}
-                          className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-[#06452C] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-[#EAF5EF] hover:bg-[#DCEEE4] text-[#06452C] text-[12px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                         >
-                          <Paperclip className="w-3.5 h-3.5 text-emerald-700" />
-                          <span>Download: {asn.attachmentName || 'Assignment Document.pdf'}</span>
+                          <Paperclip className="w-3.5 h-3.5" />
+                          <span>Download {asn.attachmentName || 'Worksheet.pdf'}</span>
                         </button>
                       )}
                     </div>
@@ -729,49 +741,43 @@ export default function StudentDashboard({ data, onUploadReceipt, currentStudent
 
       {/* 4. Learning Materials Tab */}
       {activeTab === 'materials' && (
-        <div className="bg-white rounded-3xl p-5 sm:p-6 border border-gray-100 shadow-sm space-y-5">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-gray-100 pb-4">
+        <div className="bg-white rounded-xl p-4 sm:p-6 border border-[#E4EAE7] space-y-5">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-[#EDF1EF] pb-4">
             <div>
-              <div className="flex items-center gap-2 text-green-primary text-xs font-bold uppercase tracking-wider mb-1">
-                <BookOpen className="w-4 h-4" />
-                <span>Central Study Repository</span>
-              </div>
-              <h3 className="font-extrabold text-lg text-[#1B2521]">Central Learning Materials & PDF Notes</h3>
-              <p className="text-xs text-gray-500">
-                Official curriculum lecture notes, syllabus schemes, and educational resources uploaded by your subject masters.
+              <h3 className="font-bold text-[17px] text-[#18221D]">Lecture Notes & Study Guides</h3>
+              <p className="text-[13px] text-[#5C6963] mt-0.5">
+                Curriculum handouts and PDF guides uploaded by your teachers.
               </p>
             </div>
-            <span className="px-3 py-1 rounded-full bg-emerald-50 text-[#06452C] font-black text-xs border border-emerald-200">
-              {studentMaterials.length} Documents
+            <span className="px-2.5 py-1 rounded-lg bg-[#EAF5EF] text-[#06452C] font-bold text-[12px] tabular-nums whitespace-nowrap">
+              {studentMaterials.length} files
             </span>
           </div>
 
           {studentMaterials.length === 0 ? (
-            <div className="p-8 text-center bg-gray-50 rounded-2xl border border-gray-200 space-y-2">
-              <BookOpen className="w-8 h-8 text-gray-400 mx-auto" />
-              <p className="text-xs font-bold text-gray-600">No learning materials currently uploaded for your class.</p>
-            </div>
+            <EmptyState
+              icon={BookOpen}
+              title="No learning materials yet"
+              description="Lecture notes and study guides uploaded for your class will appear here."
+            />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
               {studentMaterials.map((lm, idx) => (
                 <div
                   key={lm.id || idx}
-                  className="p-5 rounded-2xl border border-gray-200 bg-[#FAFCFA] hover:border-emerald-300 transition-all flex flex-col justify-between space-y-4 shadow-xs"
+                  className="p-4 rounded-xl border border-[#E4EAE7] bg-[#F8FAF9] flex flex-col justify-between space-y-4"
                 >
                   <div className="space-y-2">
-                    <div className="flex justify-between items-start gap-1">
-                      <span className="px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-900 font-extrabold text-[10px]">
+                    <div className="flex justify-between items-center gap-2">
+                      <span className="px-2 py-0.5 rounded-lg bg-[#EAF5EF] text-[#06452C] font-bold text-[11px]">
                         {lm.subject}
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-gray-100 text-gray-600 text-[10px] font-bold">
-                        {lm.format || 'PDF'}
+                      <span className="text-[11px] font-bold text-[#5C6963]">
+                        {lm.format || 'PDF'} · {lm.size || '2.4 MB'}
                       </span>
                     </div>
 
-                    <h4 className="font-extrabold text-sm text-[#1B2521] pt-1">{lm.title}</h4>
-                    <p className="text-[11px] text-gray-500">
-                      📦 Size: {lm.size || '2.4 MB'} {lm.targetClass ? `· Class: ${lm.targetClass}` : ''}
-                    </p>
+                    <h4 className="font-bold text-[14px] text-[#18221D] leading-snug">{lm.title}</h4>
                   </div>
 
                   {lm.linkUrl || lm.attachmentType === 'link' ? (
@@ -779,19 +785,19 @@ export default function StudentDashboard({ data, onUploadReceipt, currentStudent
                       href={lm.linkUrl || '#'}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full py-2.5 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 flex items-center justify-center gap-1.5 shadow-sm transition-all text-center"
+                      className="w-full py-2.5 rounded-xl text-[13px] font-bold text-white bg-[#06452C] hover:bg-[#0B5D3B] flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
-                      <span>Open Learning Link</span>
+                      <span>Open Resource</span>
                     </a>
                   ) : (
                     <button
                       type="button"
                       onClick={() => alert(`Downloading: ${lm.title} (${lm.fileName || 'Notes.pdf'})`)}
-                      className="w-full py-2.5 rounded-xl text-xs font-bold text-white bg-green-primary hover:bg-green-dark flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
+                      className="w-full py-2.5 rounded-xl text-[13px] font-bold text-white bg-[#06452C] hover:bg-[#0B5D3B] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
-                      <span>Download Notes ({lm.format || 'PDF'})</span>
+                      <span>Download ({lm.format || 'PDF'})</span>
                     </button>
                   )}
                 </div>

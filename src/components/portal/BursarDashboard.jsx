@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import {
-  CheckCircle2, XCircle, Clock, CreditCard, Check, X,
-  Loader2, Search, Receipt
+  CheckCircle2, XCircle, Clock, Check, X, Loader2, Receipt
 } from 'lucide-react';
 import SuccessModal from './SuccessModal';
 import PortalShell from './PortalShell';
+import { MetricCard, StatusBadge, SearchInput, EmptyState } from './PortalUI';
 
 const defaultFeePayments = [
   {
@@ -65,12 +65,13 @@ export default function BursarDashboard({ data, onApprovePayment, onRejectPaymen
 
   const filteredPayments = rawPayments.filter((p) => {
     const matchesFilter = filterStatus === 'All' || p.status === filterStatus;
+    const q = searchTerm.trim().toLowerCase();
     const matchesSearch =
-      !searchTerm ||
-      p.studentName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.studentId?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.reference?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (p.id && p.id.toLowerCase().includes(searchTerm.toLowerCase()));
+      !q ||
+      p.studentName?.toLowerCase().includes(q) ||
+      p.studentId?.toLowerCase().includes(q) ||
+      p.reference?.toLowerCase().includes(q) ||
+      (p.id && p.id.toLowerCase().includes(q));
     return matchesFilter && matchesSearch;
   });
 
@@ -86,16 +87,17 @@ export default function BursarDashboard({ data, onApprovePayment, onRejectPaymen
     {
       section: 'Fee Ledger',
       items: [
-        { id: 'All', label: 'All Receipts', icon: Receipt, badge: rawPayments.length },
+        { id: 'All', label: 'All Receipts', shortLabel: 'All', icon: Receipt, badge: rawPayments.length },
         {
           id: 'Pending',
           label: 'Pending Review',
+          shortLabel: 'Pending',
           icon: Clock,
           badge: pendingCount || null,
           badgeTone: pendingCount > 0 ? 'alert' : 'default',
         },
-        { id: 'Approved', label: 'Approved', icon: CheckCircle2, badge: approvedCount || null },
-        { id: 'Declined', label: 'Declined', icon: XCircle, badge: declinedCount || null },
+        { id: 'Approved', label: 'Approved', shortLabel: 'Approved', icon: CheckCircle2, badge: approvedCount || null },
+        { id: 'Declined', label: 'Declined', shortLabel: 'Declined', icon: XCircle, badge: declinedCount || null },
       ],
     },
   ];
@@ -152,8 +154,8 @@ export default function BursarDashboard({ data, onApprovePayment, onRejectPaymen
 
   const pageTitleMap = {
     All: 'Fee Payment Approvals',
-    Pending: 'Pending Receipt Verifications',
-    Approved: 'Approved Fee Clearances',
+    Pending: 'Pending Verifications',
+    Approved: 'Approved Clearances',
     Declined: 'Declined Transfers',
   };
 
@@ -166,7 +168,7 @@ export default function BursarDashboard({ data, onApprovePayment, onRejectPaymen
       pageTitle={pageTitleMap[filterStatus] || 'Fee Payment Approvals'}
       pageSubtitle="Review student transfer receipts and issue termly fee clearance"
     >
-      <div className="space-y-6">
+      <div className="space-y-5">
         {actionFeedback && (
           <div className="px-4 py-3 rounded-xl bg-[#EAF5EF] border border-[#C6E3D3] text-[13px] text-[#06452C] flex items-center gap-2.5">
             <CheckCircle2 className="w-4 h-4 text-[#0B5D3B] flex-shrink-0" />
@@ -174,59 +176,48 @@ export default function BursarDashboard({ data, onApprovePayment, onRejectPaymen
           </div>
         )}
 
-        {/* Clean Responsive Summary Strip */}
+        {/* Responsive Metric Row */}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-          <div className="p-3.5 sm:p-5 rounded-xl bg-white border border-[#E4EAE7]">
-            <div className="text-[12px] sm:text-[13px] text-[#5C6963]">Approved Revenue</div>
-            <div className="text-[18px] sm:text-[24px] font-bold text-[#06452C] mt-1 truncate">
-              ₦{totalCollected.toLocaleString()}
-            </div>
-          </div>
-
-          <div className="p-3.5 sm:p-5 rounded-xl bg-white border border-[#E4EAE7]">
-            <div className="text-[12px] sm:text-[13px] text-[#5C6963]">Pending Approvals</div>
-            <div className="text-[18px] sm:text-[24px] font-bold text-[#18221D] mt-1">
-              {pendingCount} <span className="text-[12px] sm:text-[14px] font-normal text-[#5C6963]">receipts</span>
-            </div>
-          </div>
-
-          <div className="col-span-2 sm:col-span-1 p-3.5 sm:p-5 rounded-xl bg-white border border-[#E4EAE7] flex sm:block items-center justify-between gap-2">
-            <div className="text-[12px] sm:text-[13px] text-[#5C6963]">School Account</div>
-            <div className="text-right sm:text-left">
-              <div className="text-[13px] sm:text-[15px] font-bold text-[#18221D] sm:mt-2">
-                {data?.sessionInfo?.bankDetails?.bankName || 'First Bank Nigeria'}
-              </div>
-              <div className="text-[12px] sm:text-[13px] text-[#5C6963]">
-                {data?.sessionInfo?.bankDetails?.accountNumber || '1029384756'}
-              </div>
-            </div>
-          </div>
+          <MetricCard
+            label="Approved Revenue"
+            value={`₦${totalCollected.toLocaleString()}`}
+            sublabel={`${approvedCount} cleared`}
+            tone="brand"
+          />
+          <MetricCard
+            label="Pending Review"
+            value={pendingCount}
+            sublabel="Awaiting verification"
+            tone={pendingCount > 0 ? 'amber' : 'default'}
+          />
+          <MetricCard
+            label="School Bank Account"
+            value={data?.sessionInfo?.bankDetails?.accountNumber || '1029384756'}
+            sublabel={data?.sessionInfo?.bankDetails?.bankName || 'First Bank Nigeria'}
+            className="col-span-2 sm:col-span-1"
+          />
         </div>
 
         {/* Receipt Ledger */}
         <div className="bg-white rounded-xl border border-[#E4EAE7] overflow-hidden">
           <div className="p-3.5 sm:p-5 border-b border-[#EDF1EF] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="relative flex-1 sm:max-w-md">
-              <Search className="w-4 h-4 text-[#6E7C76] absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder="Search student, ID, or reference..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full h-10 pl-10 pr-4 rounded-xl border border-[#D4DDD8] bg-[#F8FAF9] text-[13px] text-[#18221D] placeholder:text-[#8A9791] focus:outline-none focus:bg-white focus:border-[#06452C]"
-              />
-            </div>
+            <SearchInput
+              value={searchTerm}
+              onChange={setSearchTerm}
+              placeholder="Search student, ID, or reference..."
+              className="flex-1 sm:max-w-md"
+            />
 
-            <div className="grid grid-cols-4 sm:flex items-center gap-1.5 w-full sm:w-auto">
+            <div className="hidden sm:flex items-center gap-1.5">
               {['All', 'Pending', 'Approved', 'Declined'].map((st) => (
                 <button
                   key={st}
                   type="button"
                   onClick={() => setFilterStatus(st)}
-                  className={`px-2 sm:px-3 py-1.5 rounded-lg text-[12px] sm:text-[13px] transition-colors cursor-pointer text-center whitespace-nowrap ${
+                  className={`px-3 py-1.5 rounded-lg text-[13px] transition-colors cursor-pointer whitespace-nowrap ${
                     filterStatus === st
                       ? 'bg-[#06452C] text-white font-bold'
-                      : 'text-[#45534D] bg-[#F5F7F6] sm:bg-transparent hover:bg-[#F2F6F4]'
+                      : 'text-[#45534D] hover:bg-[#F2F6F4]'
                   }`}
                 >
                   {st}
@@ -238,8 +229,12 @@ export default function BursarDashboard({ data, onApprovePayment, onRejectPaymen
           {/* Mobile Card Feed */}
           <div className="block md:hidden divide-y divide-[#EDF1EF]">
             {filteredPayments.length === 0 ? (
-              <div className="p-8 text-center text-[13px] text-[#5C6963]">
-                No payment receipts match the current filter.
+              <div className="p-4">
+                <EmptyState
+                  icon={Receipt}
+                  title="No receipts found"
+                  description="No payment records match the current filter or search term."
+                />
               </div>
             ) : (
               filteredPayments.map((p) => {
@@ -250,28 +245,20 @@ export default function BursarDashboard({ data, onApprovePayment, onRejectPaymen
                 return (
                   <div key={payId} className="p-4 space-y-3">
                     <div className="flex justify-between items-start gap-2">
-                      <div>
-                        <div className="font-bold text-[14px] text-[#18221D]">{p.studentName}</div>
-                        <div className="text-[12px] text-[#5C6963]">
+                      <div className="min-w-0">
+                        <div className="font-bold text-[14px] text-[#18221D] truncate">{p.studentName}</div>
+                        <div className="text-[12px] text-[#5C6963] tabular-nums">
                           {p.studentId} {p.class ? `· ${p.class}` : ''}
                         </div>
                       </div>
-                      <span
-                        className={`px-2.5 py-0.5 rounded-lg text-[12px] font-bold ${
-                          p.status === 'Approved'
-                            ? 'bg-[#EAF5EF] text-[#06452C]'
-                            : p.status === 'Declined'
-                            ? 'bg-red-50 text-red-700'
-                            : 'bg-amber-50 text-amber-800'
-                        }`}
-                      >
-                        {p.status}
-                      </span>
+                      <StatusBadge label={p.status} />
                     </div>
 
-                    <div className="flex justify-between items-center text-[13px]">
-                      <span className="font-bold text-[#06452C]">{p.amount}</span>
-                      <span className="text-[#5C6963]">{p.bankName} · {p.reference}</span>
+                    <div className="flex justify-between items-center text-[13px] tabular-nums">
+                      <span className="font-bold text-[#06452C] text-[15px]">{p.amount}</span>
+                      <span className="text-[#5C6963] truncate max-w-[60%] text-right">
+                        {p.bankName} · {p.reference}
+                      </span>
                     </div>
 
                     {p.status === 'Pending' && (
@@ -280,18 +267,18 @@ export default function BursarDashboard({ data, onApprovePayment, onRejectPaymen
                           type="button"
                           onClick={() => handleApprove(p)}
                           disabled={isApproving || isRejecting}
-                          className="py-2 px-3 bg-[#06452C] hover:bg-[#0B5D3B] text-white text-[13px] font-bold rounded-xl transition-colors flex items-center justify-center gap-1.5 disabled:opacity-60 cursor-pointer"
+                          className="h-10 px-3 bg-[#06452C] hover:bg-[#0B5D3B] text-white text-[13px] font-bold rounded-xl transition-colors flex items-center justify-center gap-1.5 disabled:opacity-60 cursor-pointer"
                         >
-                          {isApproving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                          {isApproving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                           <span>Approve</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => handleReject(p)}
                           disabled={isApproving || isRejecting}
-                          className="py-2 px-3 bg-red-50 hover:bg-red-100 text-red-700 text-[13px] font-bold rounded-xl transition-colors flex items-center justify-center gap-1.5 disabled:opacity-60 cursor-pointer"
+                          className="h-10 px-3 bg-red-50 hover:bg-red-100 text-red-700 text-[13px] font-bold rounded-xl transition-colors flex items-center justify-center gap-1.5 disabled:opacity-60 cursor-pointer"
                         >
-                          {isRejecting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <X className="w-3.5 h-3.5" />}
+                          {isRejecting ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />}
                           <span>Decline</span>
                         </button>
                       </div>
@@ -316,7 +303,7 @@ export default function BursarDashboard({ data, onApprovePayment, onRejectPaymen
                   <th className="py-3 px-5 font-bold text-right whitespace-nowrap">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EDF1EF]">
+              <tbody className="divide-y divide-[#EDF1EF] tabular-nums">
                 {filteredPayments.length === 0 ? (
                   <tr>
                     <td colSpan="7" className="py-10 text-center text-[#5C6963]">
@@ -351,17 +338,7 @@ export default function BursarDashboard({ data, onApprovePayment, onRejectPaymen
                           {p.dateSubmitted}
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
-                          <span
-                            className={`inline-block px-2.5 py-1 rounded-lg text-[12px] font-bold ${
-                              p.status === 'Approved'
-                                ? 'bg-[#EAF5EF] text-[#06452C]'
-                                : p.status === 'Declined'
-                                ? 'bg-red-50 text-red-700'
-                                : 'bg-amber-50 text-amber-800'
-                            }`}
-                          >
-                            {p.status}
-                          </span>
+                          <StatusBadge label={p.status} />
                         </td>
                         <td className="py-3.5 px-5 text-right whitespace-nowrap">
                           {p.status === 'Pending' ? (

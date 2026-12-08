@@ -11,6 +11,7 @@ import { printDocument } from '../../utils/printUtils';
 import { STANDARD_PERIODS, JSS_SUBJECTS, SSS_SUBJECTS, STANDARD_ROOMS, STANDARD_DAYS } from '../../data/defaultTimetableData';
 import SuccessModal from './SuccessModal';
 import PortalShell from './PortalShell';
+import { MetricCard, StatusBadge, SearchInput, EmptyState } from './PortalUI';
 
 // Generates a clean, cryptographically random, unambiguous 6-character alphanumeric PIN
 const generateRandomPin = () => {
@@ -1208,10 +1209,24 @@ export default function AdminDashboard({
     }
   };
 
+  const adminMobileTabs = [
+    {
+      id: 'applications',
+      label: 'Student Applications',
+      shortLabel: 'Apps',
+      icon: Inbox,
+      badge: pendingAppsCount || null,
+      badgeTone: pendingAppsCount > 0 ? 'alert' : 'default',
+    },
+    { id: 'database', label: 'Student Registry', shortLabel: 'Students', icon: Database },
+    { id: 'staff', label: 'Staff & Allocations', shortLabel: 'Staff', icon: Briefcase },
+  ];
+
   return (
     <PortalShell
       {...shellProps}
       navSections={adminNavSections}
+      mobileTabs={adminMobileTabs}
       activeNavId={activeAdminTab}
       onSelectNav={handleSelectAdminNav}
       pageTitle={activeAdminMeta.title}
@@ -1322,33 +1337,80 @@ export default function AdminDashboard({
 
       {/* ================= 1. ONLINE ADMISSIONS APPLICATIONS TAB ================= */}
       {activeAdminTab === 'applications' && (
-        <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm space-y-5">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div>
-              <div className="flex items-center gap-2.5">
-                <h3 className="font-extrabold text-lg text-[#1B2521]">Prospective Student Online Applications</h3>
-                <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-black">
-                  {pendingAppsCount} Pending Review
-                </span>
-              </div>
-              <p className="text-xs text-gray-500 mt-0.5">
-                Incoming candidate admission forms submitted on the public website. Click "Review & Enroll" to admit student.
-              </p>
+        <div className="bg-white rounded-xl p-4 sm:p-6 border border-[#E4EAE7] space-y-4">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <div className="flex items-center gap-2.5">
+              <h3 className="font-bold text-[16px] sm:text-[17px] text-[#18221D]">Online Applications</h3>
+              {pendingAppsCount > 0 && (
+                <StatusBadge label={`${pendingAppsCount} Pending`} tone="warning" />
+              )}
             </div>
 
-            <div className="relative w-full sm:w-72">
-              <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder="Search applicant, class, phone..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none focus:border-green-primary w-full bg-[#FAFCFA] font-medium"
-              />
-            </div>
+            <SearchInput
+              value={searchTerm}
+              onChange={setSearchTerm}
+              placeholder="Search applicant, class, phone..."
+              className="w-full sm:w-72"
+            />
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-gray-200/80">
+          {/* Mobile Applicant Cards (< md) */}
+          <div className="block md:hidden space-y-3">
+            {filteredApplications.length === 0 ? (
+              <EmptyState
+                icon={Inbox}
+                title="No student applications"
+                description="Incoming online admission forms will appear here."
+              />
+            ) : (
+              filteredApplications.map((app) => (
+                <div
+                  key={app?.applicationId || app?.id || Math.random()}
+                  className="p-4 rounded-xl border border-[#E4EAE7] bg-[#F8FAF9] space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold text-[14px] text-[#18221D] truncate">
+                        {app?.studentName || app?.name || 'Applicant'}
+                      </div>
+                      <div className="text-[12px] text-[#5C6963] tabular-nums">
+                        {app?.applicationId || app?.id || 'APP-2026'} · {app?.classApplyingFor || app?.class || 'JSS 1'}
+                      </div>
+                    </div>
+                    <StatusBadge label={app?.status || 'Pending Review'} />
+                  </div>
+
+                  <div className="text-[12px] text-[#5C6963] flex flex-wrap justify-between gap-2 pt-2 border-t border-[#E8EEEB]">
+                    <span className="truncate">{app?.guardianName || app?.fatherName || app?.guardian || 'Guardian'}</span>
+                    <span className="font-bold text-[#06452C] tabular-nums">{app?.primaryPhone || app?.phone || 'N/A'}</span>
+                  </div>
+
+                  {app?.status !== 'Accepted & Enrolled' && app?.status !== 'Declined' && (
+                    <div className="grid grid-cols-[1fr_auto] gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleReviewAndEnroll(app)}
+                        className="h-10 px-3 rounded-xl bg-[#06452C] hover:bg-[#0B5D3B] text-white font-bold text-[13px] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <span>Review & Enroll</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeclineApplication(app)}
+                        className="h-10 px-3.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold text-[13px] transition-colors cursor-pointer"
+                      >
+                        Decline
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Table (md+) */}
+          <div className="hidden md:block overflow-x-auto rounded-xl border border-[#E4EAE7]">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-gray-50/90 text-gray-600 font-bold border-b border-gray-200 text-[11px] uppercase tracking-wider">
@@ -1459,93 +1521,116 @@ export default function AdminDashboard({
 
       {/* ================= 2. TEACHER APPLICATIONS MANAGEMENT TAB ================= */}
       {activeAdminTab === 'teacher-applications' && (
-        <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm space-y-6">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-gray-100 pb-4">
-            <div>
-              <div className="flex items-center gap-2.5">
-                <h3 className="font-extrabold text-lg text-[#1B2521]">
-                  Faculty & Teacher Recruitment Applications
-                </h3>
-                <span className="px-3 py-1 rounded-full bg-emerald-50 text-green-primary text-xs font-black border border-emerald-200">
-                  {teacherApplicationsList.length} Total Applicants
-                </span>
-                {pendingTeacherAppsCount > 0 && (
-                  <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-black">
-                    {pendingTeacherAppsCount} Pending Review
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-gray-500 mt-1">
-                Incoming teacher recruitment submissions from the public website. Review qualifications, schedule interviews, and onboard hired educators.
-              </p>
-            </div>
-
-            <button
-              onClick={exportTeacherApplicationsCSV}
-              className="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-[#06452C] hover:text-white text-[#06452C] text-xs font-bold border border-emerald-200 shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Export CSV</span>
-            </button>
-          </div>
-
+        <div className="space-y-5">
           {/* Metric Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-3.5 rounded-2xl bg-[#FAFCFA] border border-gray-200">
-              <span className="text-[10px] font-bold text-gray-500 uppercase">Under Review</span>
-              <div className="text-xl font-black text-amber-600">
-                {teacherApplicationsList.filter(a => a.status === 'Under Review' || a.status === 'Pending Review').length}
-              </div>
-            </div>
-            <div className="p-3.5 rounded-2xl bg-[#FAFCFA] border border-gray-200">
-              <span className="text-[10px] font-bold text-gray-500 uppercase">Shortlisted</span>
-              <div className="text-xl font-black text-blue-600">
-                {teacherApplicationsList.filter(a => a.status === 'Shortlisted').length}
-              </div>
-            </div>
-            <div className="p-3.5 rounded-2xl bg-[#FAFCFA] border border-gray-200">
-              <span className="text-[10px] font-bold text-gray-500 uppercase">Interviews Scheduled</span>
-              <div className="text-xl font-black text-purple-600">
-                {teacherApplicationsList.filter(a => a.status === 'Interview Scheduled').length}
-              </div>
-            </div>
-            <div className="p-3.5 rounded-2xl bg-[#FAFCFA] border border-gray-200">
-              <span className="text-[10px] font-bold text-gray-500 uppercase">Hired / Active</span>
-              <div className="text-xl font-black text-emerald-600">
-                {teacherApplicationsList.filter(a => a.status === 'Hired').length}
-              </div>
-            </div>
+            <MetricCard
+              label="Under Review"
+              value={teacherApplicationsList.filter(a => a.status === 'Under Review' || a.status === 'Pending Review').length}
+              tone="amber"
+            />
+            <MetricCard
+              label="Shortlisted"
+              value={teacherApplicationsList.filter(a => a.status === 'Shortlisted').length}
+            />
+            <MetricCard
+              label="Interviews"
+              value={teacherApplicationsList.filter(a => a.status === 'Interview Scheduled').length}
+            />
+            <MetricCard
+              label="Hired / Active"
+              value={teacherApplicationsList.filter(a => a.status === 'Hired').length}
+              tone="brand"
+            />
           </div>
 
-          {/* Search & Filter Bar */}
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-3" />
-              <input
-                type="text"
-                placeholder="Search teacher by name, phone, subject, or qualification..."
+          <div className="bg-white rounded-xl p-4 sm:p-6 border border-[#E4EAE7] space-y-4">
+            <div className="flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center">
+              <SearchInput
                 value={teacherAppSearch}
-                onChange={(e) => setTeacherAppSearch(e.target.value)}
-                className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-gray-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-green-primary bg-[#FAFCFA]"
+                onChange={setTeacherAppSearch}
+                placeholder="Search teacher by name, phone, or subject..."
+                className="flex-1"
               />
+
+              <div className="flex items-center gap-2">
+                <select
+                  value={teacherAppStatusFilter}
+                  onChange={(e) => setTeacherAppStatusFilter(e.target.value)}
+                  className="flex-1 sm:flex-initial h-10 px-3 rounded-xl border border-[#D4DDD8] text-[13px] font-bold text-[#18221D] bg-[#F8FAF9] focus:outline-none focus:border-[#06452C] cursor-pointer"
+                >
+                  <option value="All">All Statuses</option>
+                  <option value="Under Review">Under Review</option>
+                  <option value="Shortlisted">Shortlisted</option>
+                  <option value="Interview Scheduled">Interview Scheduled</option>
+                  <option value="Hired">Hired</option>
+                  <option value="Declined">Declined</option>
+                </select>
+
+                <button
+                  type="button"
+                  onClick={exportTeacherApplicationsCSV}
+                  className="h-10 px-3.5 rounded-xl bg-[#EAF5EF] hover:bg-[#06452C] hover:text-white text-[#06452C] text-[13px] font-bold transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>CSV</span>
+                </button>
+              </div>
             </div>
 
-            <select
-              value={teacherAppStatusFilter}
-              onChange={(e) => setTeacherAppStatusFilter(e.target.value)}
-              className="py-2 px-3 rounded-xl border border-gray-200 text-xs font-bold text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 cursor-pointer"
-            >
-              <option value="All">All Statuses</option>
-              <option value="Under Review">Under Review</option>
-              <option value="Shortlisted">Shortlisted</option>
-              <option value="Interview Scheduled">Interview Scheduled</option>
-              <option value="Hired">Hired</option>
-              <option value="Declined">Declined</option>
-            </select>
-          </div>
+            {/* Mobile Teacher Applicant Cards (< md) */}
+            <div className="block md:hidden space-y-3">
+              {filteredTeacherApplications.length === 0 ? (
+                <EmptyState
+                  icon={GraduationCap}
+                  title="No teacher applications"
+                  description="Recruitment applications submitted on the website will appear here."
+                />
+              ) : (
+                filteredTeacherApplications.map((app) => (
+                  <div key={app.id} className="p-4 rounded-xl border border-[#E4EAE7] bg-[#F8FAF9] space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-bold text-[14px] text-[#18221D] truncate">{app.name}</div>
+                        <div className="text-[12px] text-[#5C6963] truncate">{app.phone} · {app.experience}</div>
+                      </div>
+                      <StatusBadge label={app.status || 'Under Review'} />
+                    </div>
 
-          {/* Teacher Applications Table */}
-          <div className="overflow-x-auto rounded-xl border border-gray-200/80">
+                    <div className="flex flex-wrap gap-1.5">
+                      {(Array.isArray(app.subjects) ? app.subjects : [app.subjects]).map((sub, idx) => (
+                        <span key={idx} className="px-2 py-0.5 rounded-lg bg-[#EAF5EF] text-[#06452C] font-bold text-[11px]">
+                          {sub}
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className={`grid ${app.status !== 'Hired' ? 'grid-cols-2' : 'grid-cols-1'} gap-2`}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedTeacherAppForReview(app)}
+                        className="h-10 px-3 rounded-xl bg-white border border-[#D4DDD8] text-[#18221D] font-bold text-[13px] cursor-pointer"
+                      >
+                        Review
+                      </button>
+                      {app.status !== 'Hired' && (
+                        <button
+                          type="button"
+                          onClick={() => handleHireTeacherFromApp(app)}
+                          className="h-10 px-3 rounded-xl bg-[#06452C] text-white font-bold text-[13px] cursor-pointer flex items-center justify-center gap-1"
+                        >
+                          <span>Hire Staff</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Desktop Teacher Applications Table (md+) */}
+            <div className="hidden md:block overflow-x-auto rounded-xl border border-[#E4EAE7]">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-gray-50/90 text-gray-600 font-bold border-b border-gray-200 text-[11px] uppercase tracking-wider">
@@ -1634,31 +1719,66 @@ export default function AdminDashboard({
               </tbody>
             </table>
           </div>
+          </div>
         </div>
       )}
 
       {/* ================= 3. CENTRAL STUDENT REGISTRY DATABASE ================= */}
       {activeAdminTab === 'database' && (
-        <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm space-y-4">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div>
-              <h3 className="font-extrabold text-lg text-[#1B2521]">Central Student Archive & Registry</h3>
-              <p className="text-xs text-gray-500">Live search across student names, admission numbers, classes, and guardian contacts</p>
-            </div>
+        <div className="bg-white rounded-xl p-4 sm:p-6 border border-[#E4EAE7] space-y-4">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <h3 className="font-bold text-[16px] sm:text-[17px] text-[#18221D]">
+              Enrolled Students ({filteredStudents.length})
+            </h3>
 
-            <div className="relative w-full sm:w-72">
-              <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder="Search name, ID, class, guardian..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none focus:border-green-primary w-full bg-[#FAFCFA] font-medium"
-              />
-            </div>
+            <SearchInput
+              value={searchTerm}
+              onChange={setSearchTerm}
+              placeholder="Search name, ID, class, guardian..."
+              className="w-full sm:w-72"
+            />
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-gray-200/80">
+          {/* Mobile Student Cards (< md) */}
+          <div className="block md:hidden space-y-3">
+            {filteredStudents.length === 0 ? (
+              <EmptyState
+                icon={Database}
+                title="No students found"
+                description="No student records match your current search."
+              />
+            ) : (
+              filteredStudents.map((s) => (
+                <div
+                  key={s?.id || Math.random()}
+                  className="p-4 rounded-xl border border-[#E4EAE7] bg-[#F8FAF9] space-y-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold text-[14px] text-[#18221D] truncate">{s?.name || 'Student'}</div>
+                      <div className="text-[12px] text-[#5C6963] tabular-nums">
+                        {s?.id || 'NSHS/2026/001'} · {s?.class || 'JSS 1'}
+                      </div>
+                    </div>
+                    <StatusBadge label={s?.feeStatus || 'Unpaid'} />
+                  </div>
+
+                  <div className="flex items-center justify-between text-[12px] pt-2 border-t border-[#E8EEEB]">
+                    <div className="min-w-0">
+                      <span className="text-[#5C6963] block truncate">{s?.guardian || 'Guardian'}</span>
+                      <span className="text-[#5C6963] tabular-nums">{s?.guardianPhone || 'N/A'}</span>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-lg bg-white border border-[#D4DDD8] text-[#06452C] font-bold text-[12px] tabular-nums flex-shrink-0">
+                      PIN: {s?.password || '1234'}
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Student Registry Table (md+) */}
+          <div className="hidden md:block overflow-x-auto rounded-xl border border-[#E4EAE7]">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-gray-50/90 text-gray-600 font-bold border-b border-gray-200 text-[11px] uppercase tracking-wider">
@@ -2698,17 +2818,58 @@ export default function AdminDashboard({
 
           {/* ================= SUB-TAB 1: CLASS FORM MASTER MATRIX ================= */}
           {staffSubTab === 'class_masters' && (
-            <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                <div>
-                  <h4 className="font-extrabold text-base text-[#1B2521]">Class Form Master Allocation Matrix</h4>
-                  <p className="text-xs text-gray-500">
-                    Assign designated Form Masters to each class arm. Form Masters collate terminal results, generate broadsheets, and evaluate student conduct.
-                  </p>
-                </div>
+            <div className="bg-white rounded-xl p-4 sm:p-6 border border-[#E4EAE7] space-y-4">
+              <div>
+                <h4 className="font-bold text-[15px] sm:text-[16px] text-[#18221D]">Class Form Master Matrix</h4>
+                <p className="text-[12px] sm:text-[13px] text-[#5C6963]">
+                  Assign a Form Master to each class arm. Changes save directly to MongoDB.
+                </p>
               </div>
 
-              <div className="overflow-x-auto rounded-2xl border border-gray-200">
+              {/* Mobile Form Master Cards (< md) */}
+              <div className="block md:hidden space-y-3">
+                {SCHOOL_CLASS_ARMS.map((cls) => {
+                  const assignedTeacher = staffList.find((st) => st.classAssigned === cls.name);
+                  const classStudentsCount = (data?.students || []).filter((s) => s.class === cls.name).length || 38;
+
+                  return (
+                    <div
+                      key={cls.name}
+                      className="p-3.5 rounded-xl border border-[#E4EAE7] bg-[#F8FAF9] space-y-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="font-bold text-[15px] text-[#06452C]">{cls.name}</div>
+                          <div className="text-[12px] text-[#5C6963]">
+                            {cls.track} · {classStudentsCount} students
+                          </div>
+                        </div>
+                        <StatusBadge label={assignedTeacher ? 'Assigned' : 'Vacant'} />
+                      </div>
+
+                      <select
+                        value={assignedTeacher?.staffId || 'none'}
+                        onChange={(e) => handleAssignFormMasterToClass(cls.name, e.target.value)}
+                        className={`w-full h-10 px-3 rounded-xl text-[13px] font-bold border transition-colors focus:outline-none cursor-pointer ${
+                          assignedTeacher
+                            ? 'bg-white text-[#18221D] border-[#C6D5CE]'
+                            : 'bg-red-50/50 text-red-800 border-red-200'
+                        }`}
+                      >
+                        <option value="none">— Assign Form Master —</option>
+                        {staffList.map((st) => (
+                          <option key={st.staffId || st.email} value={st.staffId || st.email}>
+                            {st.name} {st.classAssigned && st.classAssigned !== cls.name ? `[In ${st.classAssigned}]` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Form Master Table (md+) */}
+              <div className="hidden md:block overflow-x-auto rounded-xl border border-[#E4EAE7]">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-gray-50 text-gray-700 font-bold border-b border-gray-200 text-[11px] uppercase tracking-wider">
@@ -2791,28 +2952,77 @@ export default function AdminDashboard({
 
           {/* ================= SUB-TAB 2: SUBJECT SPECIALIST ALLOCATIONS ================= */}
           {staffSubTab === 'subject_specialists' && (
-            <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
+            <div className="bg-white rounded-xl p-4 sm:p-6 border border-[#E4EAE7] space-y-4">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                 <div>
-                  <h4 className="font-extrabold text-base text-[#1B2521]">Subject Specialist Workload Allocations</h4>
-                  <p className="text-xs text-gray-500">
-                    Assign subjects and specific class arms to teachers. Subject teachers enter scores (CA1, CA2, Exam) and take class attendance.
+                  <h4 className="font-bold text-[15px] sm:text-[16px] text-[#18221D]">Subject Specialist Allocations</h4>
+                  <p className="text-[12px] sm:text-[13px] text-[#5C6963]">
+                    Allocate subjects and class arms per teacher.
                   </p>
                 </div>
 
-                <div className="relative w-full sm:w-64">
-                  <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    placeholder="Filter teacher or subject..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none focus:border-green-primary w-full bg-[#FAFCFA] font-medium"
-                  />
-                </div>
+                <SearchInput
+                  value={searchTerm}
+                  onChange={setSearchTerm}
+                  placeholder="Filter teacher or subject..."
+                  className="w-full sm:w-64"
+                />
               </div>
 
-              <div className="overflow-x-auto rounded-2xl border border-gray-200">
+              {/* Mobile Subject Specialist Cards (< md) */}
+              <div className="block md:hidden space-y-3">
+                {filteredStaff.map((teacher) => {
+                  const grouped = getTeacherGroupedSubjects(teacher.subjectsTaught);
+                  return (
+                    <div
+                      key={teacher.staffId || teacher.email}
+                      className="p-4 rounded-xl border border-[#E4EAE7] bg-[#F8FAF9] space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-bold text-[14px] text-[#18221D] truncate">{teacher.name}</div>
+                          <div className="text-[12px] text-[#5C6963] truncate">
+                            {teacher.staffId || 'STF'} · {teacher.department || 'Academics'}
+                          </div>
+                        </div>
+                        {teacher.classAssigned && (
+                          <StatusBadge label={teacher.classAssigned} tone="success" />
+                        )}
+                      </div>
+
+                      {grouped.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {grouped.map((grp, i) => (
+                            <span
+                              key={i}
+                              className="px-2.5 py-1 rounded-lg bg-white text-[#06452C] font-bold text-[12px] border border-[#D4DDD8] inline-flex items-center gap-1.5"
+                            >
+                              <span>{grp.subjectName}</span>
+                              <span className="px-1.5 py-0.5 rounded bg-[#EAF5EF] text-[#06452C] text-[10px] tabular-nums">
+                                {grp.classes.length}
+                              </span>
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-[12px] text-[#6E7C76]">No subjects allocated yet</div>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => handleOpenManageSubjectsModal(teacher)}
+                        className="w-full h-10 rounded-xl bg-[#06452C] hover:bg-[#0B5D3B] text-white font-bold text-[13px] transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        <span>Manage Allocations</span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Subject Allocations Table (md+) */}
+              <div className="hidden md:block overflow-x-auto rounded-xl border border-[#E4EAE7]">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-gray-50 text-gray-700 font-bold border-b border-gray-200 text-[11px] uppercase tracking-wider">
@@ -2887,28 +3097,49 @@ export default function AdminDashboard({
 
           {/* ================= SUB-TAB 3: STAFF DIRECTORY & CREDENTIALS ================= */}
           {staffSubTab === 'directory' && (
-            <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
+            <div className="bg-white rounded-xl p-4 sm:p-6 border border-[#E4EAE7] space-y-4">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                 <div>
-                  <h4 className="font-extrabold text-base text-[#1B2521]">Academic Staff Directory</h4>
-                  <p className="text-xs text-gray-500">
-                    Faculty contact information, login credentials, and account statuses.
+                  <h4 className="font-bold text-[15px] sm:text-[16px] text-[#18221D]">Staff Directory</h4>
+                  <p className="text-[12px] sm:text-[13px] text-[#5C6963]">
+                    Faculty contact details, login emails, and form classes.
                   </p>
                 </div>
 
-                <div className="relative w-full sm:w-64">
-                  <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    placeholder="Search directory..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 text-xs focus:outline-none focus:border-green-primary w-full bg-[#FAFCFA] font-medium"
-                  />
-                </div>
+                <SearchInput
+                  value={searchTerm}
+                  onChange={setSearchTerm}
+                  placeholder="Search directory..."
+                  className="w-full sm:w-64"
+                />
               </div>
 
-              <div className="overflow-x-auto rounded-2xl border border-gray-200">
+              {/* Mobile Staff Directory Cards (< md) */}
+              <div className="block md:hidden space-y-3">
+                {filteredStaff.map((teacher) => (
+                  <div
+                    key={teacher.staffId || teacher.email}
+                    className="p-4 rounded-xl border border-[#E4EAE7] bg-[#F8FAF9] space-y-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-bold text-[14px] text-[#18221D] truncate">{teacher.name}</div>
+                        <div className="text-[12px] text-[#5C6963] truncate">{teacher.email}</div>
+                      </div>
+                      <StatusBadge label="Active" tone="success" />
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#5C6963] pt-2 border-t border-[#E8EEEB]">
+                      <span className="tabular-nums">{teacher.staffId || 'STF'} · {teacher.phone || '08134000644'}</span>
+                      <span className="font-bold text-[#06452C]">
+                        {teacher.classAssigned || 'Subject Teacher'}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Staff Directory Table (md+) */}
+              <div className="hidden md:block overflow-x-auto rounded-xl border border-[#E4EAE7]">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-gray-50 text-gray-700 font-bold border-b border-gray-200 text-[11px] uppercase tracking-wider">

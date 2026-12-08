@@ -9,6 +9,7 @@ import {
 import OfficialReportCardModal from './OfficialReportCardModal';
 import SuccessModal from './SuccessModal';
 import PortalShell from './PortalShell';
+import { StatusBadge, SearchInput, EmptyState } from './PortalUI';
 
 // Helper for flexible, whitespace/hyphen-agnostic class matching (handles 'SSS 3A', 'SSS 3 - Arm A', 'SSS 3A (Science)', etc.)
 const normalizeClassName = (str) => (str || '').toString().toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -893,10 +894,28 @@ export default function TeacherDashboard({
 
   const activeMeta = teacherPageMeta[activeTab] || teacherPageMeta.scores;
 
+  const teacherMobileTabs = isClassTeacher
+    ? [
+        { id: 'scores', label: 'Results & Broadsheet', shortLabel: 'Broadsheet', icon: Calculator },
+        { id: 'formclass', label: 'Behaviour & Conduct', shortLabel: 'Conduct', icon: Award },
+      ]
+    : [
+        { id: 'scores', label: 'Subject Scores', shortLabel: 'Scores', icon: Calculator },
+        { id: 'attendance', label: 'Attendance Register', shortLabel: 'Attendance', icon: CheckCircle2 },
+        { id: 'assignments', label: 'Assignments & Notes', shortLabel: 'Tasks', icon: FilePlus },
+        { id: 'timetable', label: 'Teaching Schedule', shortLabel: 'Schedule', icon: CalendarDays },
+      ];
+
+  const liveEnteredTotal =
+    (parseFloat(scores.ca1) || 0) + (parseFloat(scores.ca2) || 0) + (parseFloat(scores.exam) || 0);
+  const liveEnteredGrade = calculateGrade(liveEnteredTotal);
+  const hasAnyScoreInput = scores.ca1 !== '' || scores.ca2 !== '' || scores.exam !== '';
+
   return (
     <PortalShell
       {...shellProps}
       navSections={teacherNavSections}
+      mobileTabs={teacherMobileTabs}
       activeNavId={activeTab}
       onSelectNav={setActiveTab}
       pageTitle={activeMeta.title}
@@ -1038,20 +1057,91 @@ export default function TeacherDashboard({
                     </p>
                   </div>
 
-                  <div className="relative w-full sm:w-72">
-                    <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      placeholder="Search student by name or ID..."
-                      value={studentSearchTerm}
-                      onChange={(e) => setStudentSearchTerm(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 text-xs font-medium focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                    />
-                  </div>
+                  <SearchInput
+                    value={studentSearchTerm}
+                    onChange={setStudentSearchTerm}
+                    placeholder="Search student by name or ID..."
+                    className="w-full sm:w-72"
+                  />
                 </div>
 
-                {/* Broadsheet Scrollable Table */}
-                <div className="overflow-x-auto rounded-2xl border border-gray-200">
+                {/* Mobile Broadsheet Cards (< md) */}
+                <div className="block md:hidden space-y-3">
+                  {filteredBroadsheet.length === 0 ? (
+                    <EmptyState
+                      icon={Users}
+                      title="No students found"
+                      description={`No students match your search in ${currentUser.classAssigned}.`}
+                    />
+                  ) : (
+                    filteredBroadsheet.map((row) => {
+                      const { student, term3Total, term3Avg, annualTotal, annualAvg, promotionStatus, rank } = row;
+                      const avgDisplay = isThirdTerm ? annualAvg : term3Avg;
+                      const totalDisplay = isThirdTerm ? annualTotal : term3Total;
+
+                      return (
+                        <div
+                          key={student.id}
+                          className="p-4 rounded-xl border border-[#E4EAE7] bg-[#F8FAF9] space-y-3"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="px-2 py-0.5 rounded-lg bg-[#EAF5EF] text-[#06452C] text-[12px] font-bold tabular-nums">
+                                  {rank}
+                                </span>
+                                <span className="font-bold text-[14px] text-[#18221D] truncate">
+                                  {student.name}
+                                </span>
+                              </div>
+                              <div className="text-[12px] text-[#5C6963] mt-0.5 tabular-nums">{student.id}</div>
+                            </div>
+                            {isThirdTerm && <StatusBadge label={promotionStatus} />}
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2 text-[12px]">
+                            <div className="p-2.5 rounded-lg bg-white border border-[#E8EEEB]">
+                              <span className="text-[#5C6963] block">{isThirdTerm ? 'Annual Total' : 'Term Total'}</span>
+                              <span className="font-bold text-[15px] text-[#18221D] tabular-nums">{totalDisplay}</span>
+                            </div>
+                            <div className="p-2.5 rounded-lg bg-white border border-[#E8EEEB]">
+                              <span className="text-[#5C6963] block">{isThirdTerm ? 'Annual Avg' : 'Term Avg'}</span>
+                              <span className={`font-bold text-[15px] tabular-nums ${avgDisplay >= 50 ? 'text-[#06452C]' : 'text-red-700'}`}>
+                                {avgDisplay}%
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className={`grid ${isThirdTerm ? 'grid-cols-2' : 'grid-cols-1'} gap-2`}>
+                            {isThirdTerm && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenCollatePastModal(student)}
+                                className="py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-[12px] transition-colors cursor-pointer"
+                              >
+                                Collate Past Terms
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setReportStudent(student);
+                                setShowReportModal(true);
+                              }}
+                              className="py-2 px-3 rounded-xl bg-[#06452C] hover:bg-[#0B5D3B] text-white font-bold text-[12px] transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                            >
+                              <Printer className="w-3.5 h-3.5" />
+                              <span>Report Sheet</span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Desktop Broadsheet Scrollable Table (md+) */}
+                <div className="hidden md:block overflow-x-auto rounded-xl border border-[#E4EAE7]">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr className="bg-gray-50 text-gray-700 font-bold border-b border-gray-200 text-[11px] uppercase tracking-wider">
@@ -1425,54 +1515,88 @@ export default function TeacherDashboard({
                       </div>
                     </div>
 
+                    {hasAnyScoreInput && (
+                      <div className="px-3.5 py-2.5 rounded-xl bg-[#F5F7F6] border border-[#E4EAE7] flex items-center justify-between text-[13px]">
+                        <span className="text-[#5C6963]">Calculated Score Preview</span>
+                        <span className="font-bold text-[#06452C] tabular-nums">
+                          {liveEnteredTotal}/100 · Grade {liveEnteredGrade}
+                        </span>
+                      </div>
+                    )}
+
                     <button
                       type="submit"
                       disabled={isSavingScore || !selectedStudent || !selectedSubject}
-                      className="w-full py-4 rounded-2xl font-black text-sm text-white bg-[#06452C] hover:bg-[#0B5D3B] transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                      className="w-full h-11 rounded-xl font-bold text-[14px] text-white bg-[#06452C] hover:bg-[#0B5D3B] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                     >
                       {isSavingScore ? (
                         <>
                           <Loader2 className="w-4 h-4 animate-spin text-white" />
-                          <span>Saving Score to Database...</span>
+                          <span>Saving Score...</span>
                         </>
                       ) : (
                         <>
                           <Check className="w-4 h-4" />
-                          <span>Save & Sync Student Score →</span>
+                          <span>Save & Sync Score</span>
                         </>
                       )}
                     </button>
                   </form>
                 </div>
 
-                {/* Right Summary Column */}
+                {/* Right Summary Column (Click any student to load directly into form) */}
                 <div className={`${scoreTabMode === 'entry' ? 'hidden lg:block' : ''} lg:col-span-5 space-y-4`}>
-                  <div className="bg-white p-5 sm:p-6 rounded-3xl border border-gray-100 shadow-sm space-y-3.5">
-                    <h4 className="font-extrabold text-sm text-[#1B2521] flex items-center justify-between">
-                      <span>Saved Scores Summary</span>
-                      <span className="text-xs text-green-primary font-mono">{gradedCount}/{classFilteredStudents.length} Graded</span>
-                    </h4>
+                  <div className="bg-white p-4 sm:p-5 rounded-xl border border-[#E4EAE7] space-y-3.5">
+                    <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#EDF1EF]">
+                      <div>
+                        <h4 className="font-bold text-[15px] text-[#18221D]">Class Roster & Saved Scores</h4>
+                        <p className="text-[12px] text-[#5C6963]">Tap any student to grade or edit</p>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-lg bg-[#EAF5EF] text-[#06452C] text-[12px] font-bold tabular-nums whitespace-nowrap">
+                        {gradedCount}/{classFilteredStudents.length}
+                      </span>
+                    </div>
 
-                    <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
-                      {filteredSavedScores.map(({ student, score, hasScore }) => (
-                        <div
-                          key={student.id}
-                          className="p-3 rounded-xl border border-gray-100 bg-[#FAFCFA] hover:border-emerald-200 transition-all flex items-center justify-between text-xs"
-                        >
-                          <div>
-                            <span className="font-extrabold text-[#1B2521] block">{student.name}</span>
-                            <span className="text-[10px] text-gray-400 font-mono">{student.id} · {student.class}</span>
-                          </div>
-                          {hasScore ? (
-                            <div className="text-right">
-                              <span className="font-black text-green-primary block text-sm">{score.total}/100</span>
-                              <span className="text-[10px] text-gray-500 font-bold">Grade: {score.grade || 'Credit'}</span>
+                    <div className="space-y-1.5 max-h-[420px] overflow-y-auto pr-0.5">
+                      {filteredSavedScores.map(({ student, score, hasScore }) => {
+                        const isSelectedRow = selectedStudent === student.id;
+                        return (
+                          <button
+                            key={student.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedStudent(student.id);
+                              setScoreTabMode('entry');
+                            }}
+                            className={`w-full text-left p-3 rounded-xl border transition-colors flex items-center justify-between gap-3 cursor-pointer ${
+                              isSelectedRow
+                                ? 'border-[#06452C] bg-[#EAF5EF]/60'
+                                : 'border-[#E8EEEB] bg-[#F8FAF9] hover:border-[#C6D5CE] hover:bg-white'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <span className="font-bold text-[13px] text-[#18221D] block truncate">
+                                {student.name}
+                              </span>
+                              <span className="text-[12px] text-[#5C6963] tabular-nums block truncate">
+                                {student.id} · {student.class}
+                              </span>
                             </div>
-                          ) : (
-                            <span className="text-[10px] text-gray-400 italic">No score yet</span>
-                          )}
-                        </div>
-                      ))}
+                            {hasScore ? (
+                              <div className="text-right flex-shrink-0 tabular-nums">
+                                <span className="font-bold text-[#06452C] block text-[14px]">
+                                  {score.total}/100
+                                </span>
+                                <span className="text-[11px] text-[#5C6963]">
+                                  Grade {score.grade || 'C6'}
+                                </span>
+                              </div>
+                            ) : (
+                              <span className="text-[12px] text-[#8A9791] flex-shrink-0">Pending</span>
+                            )}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
