@@ -1,5 +1,23 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Loader2, AlertCircle } from 'lucide-react';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const validateIdentifier = (value) => {
+  const trimmed = (value || '').trim();
+  if (!trimmed) return 'Please enter your Admission Number, Staff ID, or Email.';
+  if (trimmed.includes('@') && !EMAIL_REGEX.test(trimmed)) {
+    return 'Please enter a valid email address.';
+  }
+  return '';
+};
+
+const validatePassword = (value) => {
+  const trimmed = (value || '').trim();
+  if (!trimmed) return 'Please enter your password or access PIN.';
+  if (trimmed.length < 4) return 'Password / PIN must be at least 4 characters.';
+  return '';
+};
 
 export default function PortalLogin({
   identifier,
@@ -12,6 +30,56 @@ export default function PortalLogin({
   onNavigateHome,
 }) {
   const [showPassword, setShowPassword] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({ identifier: '', password: '' });
+  const [touched, setTouched] = useState({ identifier: false, password: false });
+  const identifierRef = useRef(null);
+  const passwordRef = useRef(null);
+
+  const handleIdentifierChange = (val) => {
+    onIdentifierChange(val);
+    if (touched.identifier || fieldErrors.identifier) {
+      setFieldErrors((prev) => ({ ...prev, identifier: validateIdentifier(val) }));
+    }
+  };
+
+  const handlePasswordChange = (val) => {
+    onPasswordChange(val);
+    if (touched.password || fieldErrors.password) {
+      setFieldErrors((prev) => ({ ...prev, password: validatePassword(val) }));
+    }
+  };
+
+  const handleBlur = (field) => {
+    setTouched((prev) => ({ ...prev, [field]: true }));
+    if (field === 'identifier') {
+      setFieldErrors((prev) => ({ ...prev, identifier: validateIdentifier(identifier) }));
+    } else if (field === 'password') {
+      setFieldErrors((prev) => ({ ...prev, password: validatePassword(password) }));
+    }
+  };
+
+  const handleFormSubmit = (e) => {
+    e.preventDefault();
+    const idErr = validateIdentifier(identifier);
+    const pwdErr = validatePassword(password);
+
+    setTouched({ identifier: true, password: true });
+    setFieldErrors({ identifier: idErr, password: pwdErr });
+
+    if (idErr) {
+      identifierRef.current?.focus();
+      return;
+    }
+    if (pwdErr) {
+      passwordRef.current?.focus();
+      return;
+    }
+
+    onSubmit(e);
+  };
+
+  const hasIdError = Boolean(fieldErrors.identifier);
+  const hasPwdError = Boolean(fieldErrors.password);
 
   return (
     <div className="min-h-screen bg-[#06452C] flex flex-col justify-between relative overflow-hidden font-sans text-white">
@@ -74,7 +142,7 @@ export default function PortalLogin({
             </div>
           )}
 
-          <form onSubmit={onSubmit} className="space-y-4">
+          <form onSubmit={handleFormSubmit} noValidate className="space-y-4">
             <div>
               <label
                 htmlFor="portal-identifier"
@@ -83,16 +151,33 @@ export default function PortalLogin({
                 ID or Email
               </label>
               <input
+                ref={identifierRef}
                 id="portal-identifier"
                 type="text"
                 autoComplete="username"
                 autoFocus
-                required
+                aria-invalid={hasIdError}
+                aria-describedby={hasIdError ? 'portal-identifier-error' : undefined}
                 placeholder="e.g. NSHS/2026/001, TCH/PHYS/042, or email"
                 value={identifier}
-                onChange={(e) => onIdentifierChange(e.target.value)}
-                className="w-full h-11 px-3.5 rounded-xl border border-[#D4DDD8] bg-[#F8FAF9] text-[14px] text-[#18221D] placeholder:text-[#8A9791] focus:outline-none focus:bg-white focus:border-[#06452C] focus:ring-2 focus:ring-[#06452C]/15 transition-colors"
+                onChange={(e) => handleIdentifierChange(e.target.value)}
+                onBlur={() => handleBlur('identifier')}
+                className={`w-full h-11 px-3.5 rounded-xl border text-[14px] text-[#18221D] placeholder:text-[#8A9791] focus:outline-none focus:ring-2 transition-colors ${
+                  hasIdError
+                    ? 'border-red-400 bg-red-50/40 focus:bg-white focus:border-red-500 focus:ring-red-500/15'
+                    : 'border-[#D4DDD8] bg-[#F8FAF9] focus:bg-white focus:border-[#06452C] focus:ring-[#06452C]/15'
+                }`}
               />
+              {hasIdError && (
+                <p
+                  id="portal-identifier-error"
+                  role="alert"
+                  className="mt-1.5 text-[12px] text-red-600 flex items-center gap-1.5"
+                >
+                  <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                  <span>{fieldErrors.identifier}</span>
+                </p>
+              )}
             </div>
 
             <div>
@@ -104,14 +189,21 @@ export default function PortalLogin({
               </label>
               <div className="relative">
                 <input
+                  ref={passwordRef}
                   id="portal-password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
-                  required
+                  aria-invalid={hasPwdError}
+                  aria-describedby={hasPwdError ? 'portal-password-error' : undefined}
                   placeholder="Enter your password or PIN"
                   value={password}
-                  onChange={(e) => onPasswordChange(e.target.value)}
-                  className="w-full h-11 pl-3.5 pr-11 rounded-xl border border-[#D4DDD8] bg-[#F8FAF9] text-[14px] text-[#18221D] placeholder:text-[#8A9791] focus:outline-none focus:bg-white focus:border-[#06452C] focus:ring-2 focus:ring-[#06452C]/15 transition-colors"
+                  onChange={(e) => handlePasswordChange(e.target.value)}
+                  onBlur={() => handleBlur('password')}
+                  className={`w-full h-11 pl-3.5 pr-11 rounded-xl border text-[14px] text-[#18221D] placeholder:text-[#8A9791] focus:outline-none focus:ring-2 transition-colors ${
+                    hasPwdError
+                      ? 'border-red-400 bg-red-50/40 focus:bg-white focus:border-red-500 focus:ring-red-500/15'
+                      : 'border-[#D4DDD8] bg-[#F8FAF9] focus:bg-white focus:border-[#06452C] focus:ring-[#06452C]/15'
+                  }`}
                 />
                 <button
                   type="button"
@@ -122,6 +214,16 @@ export default function PortalLogin({
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              {hasPwdError && (
+                <p
+                  id="portal-password-error"
+                  role="alert"
+                  className="mt-1.5 text-[12px] text-red-600 flex items-center gap-1.5"
+                >
+                  <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                  <span>{fieldErrors.password}</span>
+                </p>
+              )}
             </div>
 
             <button

@@ -949,8 +949,14 @@ export default function Portal({ onNavigate }) {
         <PortalLogin
           identifier={loginCreds.identifier}
           password={loginCreds.password}
-          onIdentifierChange={(val) => setLoginCreds((prev) => ({ ...prev, identifier: val }))}
-          onPasswordChange={(val) => setLoginCreds((prev) => ({ ...prev, password: val }))}
+          onIdentifierChange={(val) => {
+            setLoginCreds((prev) => ({ ...prev, identifier: val }));
+            if (loginError) setLoginError('');
+          }}
+          onPasswordChange={(val) => {
+            setLoginCreds((prev) => ({ ...prev, password: val }));
+            if (loginError) setLoginError('');
+          }}
           onSubmit={handleLoginSubmit}
           isLoggingIn={isLoggingIn}
           loginError={loginError}
