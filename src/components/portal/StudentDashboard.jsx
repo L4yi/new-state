@@ -133,17 +133,21 @@ export default function StudentDashboard({ data, onUploadReceipt, currentStudent
 
     const studentClassClean = (student?.class || 'SSS 3A').trim();
     // 1. Direct match (e.g. SSS 3 - Arm A or SSS 3A)
-    let matched = rawTimetable.filter(s => s.className === studentClassClean);
+    let matched = rawTimetable.filter(s => s?.className === studentClassClean);
     if (matched.length > 0) return matched;
 
     // 2. Arm letter match (e.g. SSS 3A -> SSS 3 - Arm A)
     const armLetter = studentClassClean.match(/[A-Za-z]$/)?.[0] || 'A';
     const mainLevel = studentClassClean.replace(/[A-Za-z]$/, '').trim();
-    matched = rawTimetable.filter(s => s.className.includes(mainLevel) && s.className.includes(`Arm ${armLetter.toUpperCase()}`));
+    matched = rawTimetable.filter(
+      s => typeof s?.className === 'string' && s.className.includes(mainLevel) && s.className.includes(`Arm ${armLetter.toUpperCase()}`)
+    );
     if (matched.length > 0) return matched;
 
     // 3. Partial / Level match
-    matched = rawTimetable.filter(s => s.className?.includes(mainLevel) || mainLevel.includes(s.className));
+    matched = rawTimetable.filter(
+      s => typeof s?.className === 'string' && (s.className.includes(mainLevel) || mainLevel.includes(s.className))
+    );
     if (matched.length > 0) return matched;
 
     return rawTimetable.slice(0, 40);
@@ -917,7 +921,7 @@ export default function StudentDashboard({ data, onUploadReceipt, currentStudent
         <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm space-y-4">
           <h3 className="font-extrabold text-lg text-[#1B2521]">School Announcements & Notices</h3>
           <div className="space-y-3">
-            {data.announcements.map((anc) => (
+            {(Array.isArray(data?.announcements) ? data.announcements : []).map((anc) => (
               <div key={anc.id} className="p-4 rounded-xl border border-gray-200 bg-[#FAFCFA]">
                 <div className="flex justify-between items-center">
                   <span className="text-xs font-bold text-green-primary">{anc.author}</span>

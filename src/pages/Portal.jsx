@@ -117,7 +117,7 @@ export default function Portal({ onNavigate }) {
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (!parsed.timetable || !Array.isArray(parsed.timetable) || parsed.timetable.length === 0) {
+        if (!Array.isArray(parsed.timetable) || !parsed.timetable.some((t) => t?.className)) {
           parsed.timetable = generateDefaultSchoolTimetable();
         }
         return parsed;
@@ -166,7 +166,7 @@ export default function Portal({ onNavigate }) {
         const hydrated = {
           ...data,
           timetable:
-            Array.isArray(data?.timetable) && data.timetable.length > 0
+            Array.isArray(data?.timetable) && data.timetable.some((t) => t?.className)
               ? data.timetable
               : generateDefaultSchoolTimetable(),
         };
