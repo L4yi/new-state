@@ -329,6 +329,8 @@ export default function Portal({ onNavigate }) {
     const matchedStudent = fallbackStudents.find(
       (s) =>
         (s.id && s.id.trim().toLowerCase() === lowerId) ||
+        (s.email && s.email.trim().toLowerCase() === lowerId) ||
+        (s.guardianEmail && s.guardianEmail.trim().toLowerCase() === lowerId) ||
         (s.applicationId && s.applicationId.trim().toLowerCase() === lowerId) ||
         (s.guardianPhone && s.guardianPhone.replace(/\s+/g, '') === compactId) ||
         (s.name && s.name.trim().toLowerCase() === lowerId)

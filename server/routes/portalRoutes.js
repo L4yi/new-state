@@ -399,6 +399,8 @@ router.post('/login', loginLimiter, async (req, res) => {
     const student = await Student.findOne({
       $or: [
         { id: exactInsensitive },
+        { email: exactInsensitive },
+        { guardianEmail: exactInsensitive },
         { admissionNo: exactInsensitive },
         { applicationId: exactInsensitive },
         { guardianPhone: cleanIdentifier },
