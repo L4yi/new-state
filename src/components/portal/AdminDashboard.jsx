@@ -11,7 +11,8 @@ import { printDocument } from '../../utils/printUtils';
 import { STANDARD_PERIODS, JSS_SUBJECTS, SSS_SUBJECTS, STANDARD_ROOMS, STANDARD_DAYS } from '../../data/defaultTimetableData';
 import SuccessModal from './SuccessModal';
 import PortalShell from './PortalShell';
-import { MetricCard, StatusBadge, SearchInput, EmptyState } from './PortalUI';
+import StudentEnrollmentWizard from './StudentEnrollmentWizard';
+import { MetricCard, StatusBadge, SearchInput, EmptyState, RowActionMenu } from './PortalUI';
 
 // Generates a clean, cryptographically random, unambiguous 6-character alphanumeric PIN
 const generateRandomPin = () => {
@@ -1411,107 +1412,96 @@ export default function AdminDashboard({
 
           {/* Desktop Table (md+) */}
           <div className="hidden md:block overflow-x-auto rounded-xl border border-[#E4EAE7]">
-            <table className="w-full text-left text-xs border-collapse">
+            <table className="w-full text-left text-[13px] border-collapse">
               <thead>
-                <tr className="bg-gray-50/90 text-gray-600 font-bold border-b border-gray-200 text-[11px] uppercase tracking-wider">
-                  <th className="py-3.5 px-4 whitespace-nowrap">App Reference</th>
-                  <th className="py-3.5 px-4">Applicant Full Name</th>
-                  <th className="py-3.5 px-4 whitespace-nowrap">Class Applying For</th>
-                  <th className="py-3.5 px-4">Prior Class & School</th>
-                  <th className="py-3.5 px-4">Primary Guardian Contact</th>
-                  <th className="py-3.5 px-4 whitespace-nowrap">Date Applied</th>
-                  <th className="py-3.5 px-4 whitespace-nowrap">Status</th>
-                  <th className="py-3.5 px-4 text-right whitespace-nowrap">Actions</th>
+                <tr className="bg-[#F8FAF9] text-[#5C6963] font-bold border-b border-[#E8EEEB]">
+                  <th className="py-3 px-4 whitespace-nowrap">Applicant</th>
+                  <th className="py-3 px-4 whitespace-nowrap">Target Class</th>
+                  <th className="py-3 px-4">Prior School</th>
+                  <th className="py-3 px-4 whitespace-nowrap">Guardian</th>
+                  <th className="py-3 px-4 whitespace-nowrap">Applied</th>
+                  <th className="py-3 px-4 whitespace-nowrap">Status</th>
+                  <th className="py-3 px-4 w-14 text-right whitespace-nowrap"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-[#EDF1EF] tabular-nums">
                 {filteredApplications.length === 0 ? (
                   <tr>
-                    <td colSpan="8" className="p-8 text-center text-gray-400 italic">
+                    <td colSpan="7" className="py-10 text-center text-[#5C6963]">
                       No online student applications found.
                     </td>
                   </tr>
                 ) : (
-                  filteredApplications.map((app) => (
-                    <tr key={app?.applicationId || app?.id || Math.random()} className="hover:bg-gray-50/60 transition-colors">
-                      <td className="py-4 px-4 font-mono font-bold text-green-primary whitespace-nowrap">
-                        {app?.applicationId || app?.id || 'APP-2026'}
-                      </td>
-                      <td className="py-4 px-4">
-                        <div className="font-extrabold text-[#1B2521] uppercase text-xs tracking-tight">
-                          {app?.studentName || app?.name || 'Applicant'}
-                        </div>
-                        <div className="text-[11px] text-gray-400 font-medium mt-0.5">
-                          {app?.gender || 'Male'} · DOB: {app?.dob || 'N/A'}
-                        </div>
-                      </td>
-                      <td className="py-4 px-4 whitespace-nowrap">
-                        <span className="inline-block font-extrabold text-[#06452C] bg-emerald-50 px-3 py-1 rounded-lg border border-emerald-200 text-xs">
-                          {app?.classApplyingFor || app?.class || 'JSS 1'}
-                        </span>
-                      </td>
-                      <td className="py-4 px-4 text-gray-700">
-                        <div className="font-bold text-[#1B2521] text-xs leading-snug">{app?.currentClass || 'Primary 6'}</div>
-                        <div className="text-[11px] text-gray-400 truncate max-w-[160px] leading-snug mt-0.5">{app?.previousSchool || 'Crown Primary'}</div>
-                      </td>
-                      <td className="py-4 px-4 text-gray-600">
-                        <div className="font-bold text-[#1B2521] text-xs leading-snug">{app?.guardianName || app?.fatherName || app?.guardian || 'Guardian'}</div>
-                        <div className="text-[11px] text-green-primary font-mono font-bold leading-snug mt-0.5">{app?.primaryPhone || app?.phone || 'N/A'}</div>
-                      </td>
-                      <td className="py-4 px-4 text-gray-500 font-mono text-xs whitespace-nowrap">
-                        {app?.dateSubmitted || '2026-08-20'}
-                      </td>
-                      <td className="py-4 px-4 whitespace-nowrap">
-                        <span className={`inline-block px-3 py-1 rounded-full text-xs font-black tracking-wide ${
-                          app?.status === 'Accepted & Enrolled' ? 'bg-green-100 text-green-800' :
-                          app?.status === 'Declined' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-900 border border-amber-200'
-                        }`}>
-                          {app?.status || 'Pending Review'}
-                        </span>
-                      </td>
-                      <td className="py-4 px-4 text-right whitespace-nowrap space-x-2">
-                        {app?.status === 'Accepted & Enrolled' ? (
-                          <span className="text-xs font-bold text-green-primary inline-flex items-center gap-1.5 bg-green-50 px-3 py-1 rounded-lg border border-green-200">
-                            <CheckCircle2 className="w-3.5 h-3.5" /> Enrolled
+                  filteredApplications.map((app) => {
+                    const actionItems =
+                      app?.status === 'Accepted & Enrolled'
+                        ? []
+                        : app?.status === 'Declined'
+                        ? [
+                            {
+                              label: 'Re-open & Enroll',
+                              icon: ArrowRight,
+                              tone: 'brand',
+                              onClick: () => handleReviewAndEnroll(app),
+                            },
+                          ]
+                        : [
+                            {
+                              label: 'Review & Enroll',
+                              icon: UserPlus,
+                              tone: 'brand',
+                              onClick: () => handleReviewAndEnroll(app),
+                            },
+                            {
+                              label: 'Decline Application',
+                              icon: XCircle,
+                              tone: 'danger',
+                              onClick: () => handleDeclineApplication(app),
+                            },
+                          ];
+
+                    return (
+                      <tr key={app?.applicationId || app?.id || Math.random()} className="hover:bg-[#FAFDFB] transition-colors">
+                        <td className="py-3.5 px-4">
+                          <div className="font-bold text-[#18221D] whitespace-nowrap">
+                            {app?.studentName || app?.name || 'Applicant'}
+                          </div>
+                          <div className="text-[12px] text-[#5C6963] whitespace-nowrap mt-0.5">
+                            <span className="text-[#06452C] font-bold">{app?.applicationId || app?.id || 'APP-2026'}</span> · {app?.gender || 'Male'} · {app?.dob || 'N/A'}
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <span className="inline-block font-bold text-[#06452C] bg-[#EAF5EF] px-2.5 py-1 rounded-lg text-[12px]">
+                            {app?.classApplyingFor || app?.class || 'JSS 1'}
                           </span>
-                        ) : app?.status === 'Declined' ? (
-                          <div className="inline-flex gap-2 items-center">
-                            <span className="text-xs font-bold text-red-600 inline-flex items-center gap-1 bg-red-50 px-2.5 py-1 rounded-lg border border-red-200">
-                              <XCircle className="w-3.5 h-3.5" /> Declined
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleReviewAndEnroll(app)}
-                              className="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-emerald-50 text-gray-700 hover:text-[#06452C] font-bold text-[11px] transition-all cursor-pointer"
-                              title="Re-open and enroll applicant"
-                            >
-                              Re-open & Enroll
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="inline-flex gap-2 items-center">
-                            <button
-                              type="button"
-                              onClick={() => handleReviewAndEnroll(app)}
-                              className="px-3.5 py-2 rounded-xl bg-green-primary hover:bg-green-dark text-white font-black text-xs transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
-                            >
-                              <span>Review & Enroll</span>
-                              <ArrowRight className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeclineApplication(app)}
-                              className="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-xs transition-all flex items-center gap-1 cursor-pointer"
-                              title="Decline Application"
-                            >
-                              <XCircle className="w-3.5 h-3.5" />
-                              <span>Decline</span>
-                            </button>
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  ))
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="font-bold text-[#18221D] whitespace-nowrap">{app?.currentClass || 'Primary 6'}</div>
+                          <div className="text-[12px] text-[#5C6963] truncate max-w-[190px] mt-0.5">{app?.previousSchool || 'Crown Primary'}</div>
+                        </td>
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <div className="font-bold text-[#18221D]">{app?.guardianName || app?.fatherName || app?.guardian || 'Guardian'}</div>
+                          <div className="text-[12px] text-[#5C6963] mt-0.5">{app?.primaryPhone || app?.phone || 'N/A'}</div>
+                        </td>
+                        <td className="py-3.5 px-4 text-[#5C6963] whitespace-nowrap">
+                          {app?.dateSubmitted || '2026-08-20'}
+                        </td>
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <StatusBadge label={app?.status || 'Pending Review'} />
+                        </td>
+                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                          {actionItems.length > 0 ? (
+                            <RowActionMenu
+                              items={actionItems}
+                              ariaLabel={`Actions for ${app?.studentName || 'applicant'}`}
+                            />
+                          ) : (
+                            <span className="text-[12px] text-[#6E7C76]">Done</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
@@ -1631,87 +1621,84 @@ export default function AdminDashboard({
 
             {/* Desktop Teacher Applications Table (md+) */}
             <div className="hidden md:block overflow-x-auto rounded-xl border border-[#E4EAE7]">
-            <table className="w-full text-left text-xs border-collapse">
+            <table className="w-full text-left text-[13px] border-collapse">
               <thead>
-                <tr className="bg-gray-50/90 text-gray-600 font-bold border-b border-gray-200 text-[11px] uppercase tracking-wider">
-                  <th className="py-3.5 px-4 whitespace-nowrap">Applicant</th>
-                  <th className="py-3.5 px-4">Subjects & Levels</th>
-                  <th className="py-3.5 px-4 whitespace-nowrap">Qualifications & Exp.</th>
-                  <th className="py-3.5 px-4 whitespace-nowrap">Availability</th>
-                  <th className="py-3.5 px-4 whitespace-nowrap">Status</th>
-                  <th className="py-3.5 px-4 text-right whitespace-nowrap">Actions</th>
+                <tr className="bg-[#F8FAF9] text-[#5C6963] font-bold border-b border-[#E8EEEB]">
+                  <th className="py-3 px-4 whitespace-nowrap">Applicant</th>
+                  <th className="py-3 px-4">Subjects & Levels</th>
+                  <th className="py-3 px-4 whitespace-nowrap">Qualifications</th>
+                  <th className="py-3 px-4 whitespace-nowrap">Availability</th>
+                  <th className="py-3 px-4 whitespace-nowrap">Status</th>
+                  <th className="py-3 px-4 w-14 text-right whitespace-nowrap"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-[#EDF1EF] tabular-nums">
                 {filteredTeacherApplications.length === 0 ? (
                   <tr>
-                    <td colSpan="6" className="p-8 text-center text-gray-400 italic">
+                    <td colSpan="6" className="py-10 text-center text-[#5C6963]">
                       No teacher recruitment applications found.
                     </td>
                   </tr>
                 ) : (
                   filteredTeacherApplications.map((app) => (
-                    <tr key={app.id} className="hover:bg-gray-50/60 transition-colors">
-                      <td className="py-4 px-4">
-                        <div className="font-extrabold text-[#1B2521] text-xs uppercase">{app.name}</div>
-                        <div className="text-[11px] text-gray-500 font-mono mt-0.5">{app.phone} · {app.email}</div>
-                        <div className="text-[10px] text-gray-400 mt-0.5">{app.homeAddress}</div>
+                    <tr key={app.id} className="hover:bg-[#FAFDFB] transition-colors">
+                      <td className="py-3.5 px-4">
+                        <div className="font-bold text-[#18221D] whitespace-nowrap">{app.name}</div>
+                        <div className="text-[12px] text-[#5C6963] whitespace-nowrap mt-0.5">{app.phone} · {app.email}</div>
                       </td>
-                      <td className="py-4 px-4">
+                      <td className="py-3.5 px-4">
                         <div className="flex flex-wrap gap-1">
                           {(Array.isArray(app.subjects) ? app.subjects : [app.subjects]).map((sub, idx) => (
-                            <span key={idx} className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-900 font-extrabold text-[10px] border border-emerald-200">
+                            <span key={idx} className="px-2 py-0.5 rounded-lg bg-[#EAF5EF] text-[#06452C] font-bold text-[11px]">
                               {sub}
                             </span>
                           ))}
                         </div>
-                        <div className="text-[10px] text-gray-500 mt-1 font-medium">
-                          Levels: {(Array.isArray(app.classes) ? app.classes.join(', ') : app.classes)}
+                        <div className="text-[11px] text-[#5C6963] mt-1">
+                          {Array.isArray(app.classes) ? app.classes.join(', ') : app.classes}
                         </div>
                       </td>
-                      <td className="py-4 px-4 whitespace-nowrap">
-                        <div className="font-extrabold text-gray-800">
-                          {(Array.isArray(app.qualifications) ? app.qualifications.join(', ') : app.qualifications)}
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <div className="font-bold text-[#18221D]">
+                          {Array.isArray(app.qualifications) ? app.qualifications.join(', ') : app.qualifications}
                         </div>
-                        <div className="text-[10px] text-gray-500 font-medium mt-0.5">Exp: {app.experience}</div>
+                        <div className="text-[12px] text-[#5C6963] mt-0.5">{app.experience}</div>
                       </td>
-                      <td className="py-4 px-4 whitespace-nowrap">
-                        <span className="font-bold text-gray-700 block">{app.startDate || 'Immediately'}</span>
-                        <span className="text-[10px] text-gray-400">{app.dateFormatted || 'Recent'}</span>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span className="font-bold text-[#18221D] block">{app.startDate || 'Immediately'}</span>
+                        <span className="text-[12px] text-[#5C6963]">{app.dateFormatted || 'Recent'}</span>
                       </td>
-                      <td className="py-4 px-4 whitespace-nowrap">
-                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-black inline-block ${
-                          app.status === 'Hired'
-                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                            : app.status === 'Shortlisted'
-                            ? 'bg-blue-100 text-blue-800 border border-blue-300'
-                            : app.status === 'Interview Scheduled'
-                            ? 'bg-purple-100 text-purple-800 border border-purple-300'
-                            : app.status === 'Declined'
-                            ? 'bg-rose-100 text-rose-800 border border-rose-300'
-                            : 'bg-amber-100 text-amber-900 border border-amber-300'
-                        }`}>
-                          {app.status || 'Under Review'}
-                        </span>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <StatusBadge label={app.status || 'Under Review'} />
                       </td>
-                      <td className="py-4 px-4 text-right whitespace-nowrap space-x-2">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedTeacherAppForReview(app)}
-                          className="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-xs transition-all cursor-pointer"
-                        >
-                          Review Profile
-                        </button>
-                        {app.status !== 'Hired' && (
-                          <button
-                            type="button"
-                            onClick={() => handleHireTeacherFromApp(app)}
-                            className="px-3.5 py-1.5 rounded-xl bg-green-primary hover:bg-green-dark text-white font-black text-xs transition-all shadow-xs cursor-pointer inline-flex items-center gap-1"
-                          >
-                            <span>Hire Staff</span>
-                            <ArrowRight className="w-3 h-3" />
-                          </button>
-                        )}
+                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <RowActionMenu
+                          ariaLabel={`Actions for ${app.name}`}
+                          items={[
+                            {
+                              label: 'Review Profile',
+                              icon: FileText,
+                              onClick: () => setSelectedTeacherAppForReview(app),
+                            },
+                            app.status !== 'Hired' && {
+                              label: 'Hire & Onboard',
+                              icon: CheckCircle2,
+                              tone: 'brand',
+                              onClick: () => handleHireTeacherFromApp(app),
+                            },
+                            app.status !== 'Shortlisted' && app.status !== 'Hired' && {
+                              label: 'Mark Shortlisted',
+                              icon: Award,
+                              onClick: () => handleUpdateTeacherAppStatus(app.id, 'Shortlisted'),
+                            },
+                            app.status !== 'Declined' && app.status !== 'Hired' && {
+                              label: 'Decline Applicant',
+                              icon: XCircle,
+                              tone: 'danger',
+                              onClick: () => handleUpdateTeacherAppStatus(app.id, 'Declined'),
+                            },
+                          ]}
+                        />
                       </td>
                     </tr>
                   ))
@@ -2147,544 +2134,18 @@ export default function AdminDashboard({
             </div>
           ) : (
             /* Multi-Section Intricate Form */
-            <form onSubmit={handleStudentSubmit} className="space-y-8">
-              <div className="border-b border-gray-200 pb-4">
-                <div className="flex items-center gap-2 text-green-primary font-black text-xs uppercase tracking-widest">
-                  <UserPlus className="w-4 h-4" />
-                  <span>Student Admissions Dossier & Registry Form (Internal Entrance Standard)</span>
-                </div>
-                <h3 className="text-2xl font-black text-[#1B2521] mt-1">
-                  {selectedApplicationForReview ? `Enroll Applicant: ${selectedApplicationForReview.studentName}` : 'Intricate Student Enrollment'}
-                </h3>
-                <p className="text-xs text-gray-500">
-                  {selectedApplicationForReview ? 'Pre-filled from online admissions application. Set screening score and allocate class arm.' : 'Complete student personal bio-data, internal entrance exam scores, prior class, entry class, parental records, and medical profile.'}
-                </p>
-              </div>
-
-              {/* SECTION 1: PERSONAL BIO-DATA */}
-              <div className="space-y-4">
-                <div className="flex items-center gap-2 font-black text-xs text-[#06452C] uppercase tracking-wider pb-1 border-b border-gray-100">
-                  <User className="w-4 h-4" />
-                  <span>Section 1: Student Personal Bio-Data & Identity</span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Surname (Last Name) *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. ADELEKE"
-                      value={studentForm.surname}
-                      onChange={(e) => setStudentForm({ ...studentForm, surname: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA] uppercase font-bold"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">First Name *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Oluwaseun"
-                      value={studentForm.firstName}
-                      onChange={(e) => setStudentForm({ ...studentForm, firstName: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Middle Name</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Babatunde"
-                      value={studentForm.middleName}
-                      onChange={(e) => setStudentForm({ ...studentForm, middleName: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Gender *</label>
-                    <select
-                      value={studentForm.gender}
-                      onChange={(e) => setStudentForm({ ...studentForm, gender: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                    >
-                      <option value="Male">Male</option>
-                      <option value="Female">Female</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Date of Birth *</label>
-                    <input
-                      type="date"
-                      required
-                      value={studentForm.dob}
-                      onChange={(e) => setStudentForm({ ...studentForm, dob: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">NIN / LASRRA / Birth Cert No.</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. NIN: 90218491028"
-                      value={studentForm.ninOrLasrra}
-                      onChange={(e) => setStudentForm({ ...studentForm, ninOrLasrra: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Nationality</label>
-                    <input
-                      type="text"
-                      value={studentForm.nationality}
-                      onChange={(e) => setStudentForm({ ...studentForm, nationality: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">State of Origin *</label>
-                    <select
-                      value={studentForm.stateOfOrigin}
-                      onChange={(e) => setStudentForm({ ...studentForm, stateOfOrigin: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                    >
-                      {nigerianStates.map((st) => (
-                        <option key={st} value={st}>{st} State</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Local Govt. Area (LGA)</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Mushin / Ikeja"
-                      value={studentForm.lga}
-                      onChange={(e) => setStudentForm({ ...studentForm, lga: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Blood Group</label>
-                    <select
-                      value={studentForm.bloodGroup}
-                      onChange={(e) => setStudentForm({ ...studentForm, bloodGroup: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                    >
-                      {['O+', 'A+', 'B+', 'AB+', 'O-', 'A-', 'B-', 'AB-'].map((bg) => (
-                        <option key={bg} value={bg}>{bg}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Genotype</label>
-                    <select
-                      value={studentForm.genotype}
-                      onChange={(e) => setStudentForm({ ...studentForm, genotype: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                    >
-                      {['AA', 'AS', 'SS', 'AC'].map((gt) => (
-                        <option key={gt} value={gt}>{gt}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Religion / Faith</label>
-                    <select
-                      value={studentForm.religion}
-                      onChange={(e) => setStudentForm({ ...studentForm, religion: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                    >
-                      <option value="Christianity">Christianity</option>
-                      <option value="Islam">Islam</option>
-                      <option value="Other">Other</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Medical Conditions / Allergies</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Asthmatic, Penicillin Allergy, None"
-                      value={studentForm.medicalConditions}
-                      onChange={(e) => setStudentForm({ ...studentForm, medicalConditions: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* SECTION 2: INTERNAL ENTRANCE EXAM & ACADEMIC ALLOCATION */}
-              <div className="space-y-4">
-                <div className="flex items-center gap-2 font-black text-xs text-[#06452C] uppercase tracking-wider pb-1 border-b border-gray-100">
-                  <Award className="w-4 h-4" />
-                  <span>Section 2: Internal Entrance Examination & Academic Class Allocation</span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Internal Entrance Screening Score (%) *</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. 84% / 100"
-                      value={studentForm.entranceExamScore}
-                      onChange={(e) => setStudentForm({ ...studentForm, entranceExamScore: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA] font-bold text-green-primary"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Previous School Attended</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Crown Model Primary School, Palm Avenue"
-                      value={studentForm.previousSchool}
-                      onChange={(e) => setStudentForm({ ...studentForm, previousSchool: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 text-xs">
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Prior Class Passed *</label>
-                    <select
-                      value={studentForm.priorClass}
-                      onChange={(e) => setStudentForm({ ...studentForm, priorClass: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA] font-bold"
-                    >
-                      <option value="Primary 6">Primary 6</option>
-                      <option value="Primary 5">Primary 5</option>
-                      <option value="Primary 4">Primary 4</option>
-                      <option value="JSS 1">JSS 1</option>
-                      <option value="JSS 2">JSS 2</option>
-                      <option value="JSS 3">JSS 3</option>
-                      <option value="SSS 1">SSS 1</option>
-                      <option value="SSS 2">SSS 2</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Entry Class *</label>
-                    <select
-                      value={studentForm.entryClass}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        const track = val.includes('Science') ? 'Science & Technology' :
-                                      val.includes('Commercial') ? 'Business & Commercial' :
-                                      val.includes('Arts') ? 'Arts & Humanities' : 'Junior Secondary Foundation';
-                        setStudentForm({ ...studentForm, entryClass: val, academicTrack: track });
-                      }}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA] font-bold"
-                    >
-                      <option value="JSS 1">JSS 1 (Junior Secondary)</option>
-                      <option value="JSS 2">JSS 2 (Junior Secondary)</option>
-                      <option value="JSS 3">JSS 3 (Junior Secondary)</option>
-                      <option value="SSS 1 (Science)">SSS 1 (Science Track)</option>
-                      <option value="SSS 1 (Arts)">SSS 1 (Arts Track)</option>
-                      <option value="SSS 1 (Commercial)">SSS 1 (Commercial Track)</option>
-                      <option value="SSS 2 (Science)">SSS 2 (Science Track)</option>
-                      <option value="SSS 2 (Commercial)">SSS 2 (Commercial Track)</option>
-                      <option value="SSS 3 (Science)">SSS 3 (Science Track - WAEC Prep)</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Class Arm / Division *</label>
-                    <select
-                      value={studentForm.classArm}
-                      onChange={(e) => setStudentForm({ ...studentForm, classArm: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA] font-bold"
-                    >
-                      <option value="Arm A">Arm A</option>
-                      <option value="Arm B">Arm B</option>
-                      <option value="Arm C">Arm C</option>
-                      <option value="Arm D">Arm D</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">House Allocation *</label>
-                    <select
-                      value={studentForm.house}
-                      onChange={(e) => setStudentForm({ ...studentForm, house: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                    >
-                      <option value="Red House (Tiger)">Red House (Tiger) 🔴</option>
-                      <option value="Blue House (Eagle)">Blue House (Eagle) 🔵</option>
-                      <option value="Yellow House (Falcon)">Yellow House (Falcon) 🟡</option>
-                      <option value="Green House (Palm)">Green House (Palm) 🟢</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Academic Track Stream</label>
-                    <input
-                      type="text"
-                      readOnly
-                      value={studentForm.academicTrack}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm bg-gray-100 text-gray-600 font-bold"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">School Attendance Mode</label>
-                    <input
-                      type="text"
-                      readOnly
-                      value="Day Student Only (Comprehensive)"
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm bg-emerald-50 text-[#06452C] font-bold"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* SECTION 3: PARENT & GUARDIAN INFORMATION */}
-              <div className="space-y-4">
-                <div className="flex items-center gap-2 font-black text-xs text-[#06452C] uppercase tracking-wider pb-1 border-b border-gray-100">
-                  <Phone className="w-4 h-4" />
-                  <span>Section 3: Parent & Primary Guardian Information</span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 text-xs">
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Primary Guardian Name *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Chief Babatunde Adeleke"
-                      value={studentForm.guardianName}
-                      onChange={(e) => setStudentForm({ ...studentForm, guardianName: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Relationship *</label>
-                    <select
-                      value={studentForm.guardianRelationship}
-                      onChange={(e) => setStudentForm({ ...studentForm, guardianRelationship: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                    >
-                      <option value="Father">Father</option>
-                      <option value="Mother">Mother</option>
-                      <option value="Uncle / Aunt">Uncle / Aunt</option>
-                      <option value="Sponsor / Corporate">Sponsor / Corporate</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Primary Phone (WhatsApp) *</label>
-                    <input
-                      type="tel"
-                      required
-                      placeholder="e.g. 0803 123 4567"
-                      value={studentForm.guardianPhone}
-                      onChange={(e) => setStudentForm({ ...studentForm, guardianPhone: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Father's Occupation</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Civil Servant, Engineer"
-                      value={studentForm.fatherOccupation}
-                      onChange={(e) => setStudentForm({ ...studentForm, fatherOccupation: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Mother's Full Name</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Mrs. Folashade Adeleke"
-                      value={studentForm.motherName}
-                      onChange={(e) => setStudentForm({ ...studentForm, motherName: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Mother's Occupation</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Business Executive, Nurse"
-                      value={studentForm.motherOccupation}
-                      onChange={(e) => setStudentForm({ ...studentForm, motherOccupation: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Mother's Direct Phone</label>
-                    <input
-                      type="tel"
-                      placeholder="e.g. 0802 987 6543"
-                      value={studentForm.motherPhone}
-                      onChange={(e) => setStudentForm({ ...studentForm, motherPhone: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Guardian Email Address</label>
-                    <input
-                      type="email"
-                      placeholder="e.g. parent@gmail.com"
-                      value={studentForm.guardianEmail}
-                      onChange={(e) => setStudentForm({ ...studentForm, guardianEmail: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                    />
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <label className="block font-bold text-gray-700 mb-1">Residential Address in Lagos *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. 36 Palm Avenue, Mushin, Lagos State"
-                      value={studentForm.guardianAddress}
-                      onChange={(e) => setStudentForm({ ...studentForm, guardianAddress: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                    />
-                  </div>
-                </div>
-
-                {/* WhatsApp Alert Opt-In Checkbox */}
-                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-3">
-                  <input
-                    type="checkbox"
-                    id="whatsappAlerts"
-                    checked={studentForm.whatsappAlertsEnabled}
-                    onChange={(e) => setStudentForm({ ...studentForm, whatsappAlertsEnabled: e.target.checked })}
-                    className="w-4 h-4 text-green-primary rounded focus:ring-green-primary"
-                  />
-                  <label htmlFor="whatsappAlerts" className="text-xs font-bold text-[#06452C] cursor-pointer">
-                    Enable automated WhatsApp SMS fee receipts, daily attendance & terminal report alerts for this guardian.
-                  </label>
-                </div>
-              </div>
-
-              {/* SECTION 4: TUITION & RANDOM ALPHANUMERIC PIN SETUP */}
-              <div className="space-y-4">
-                <div className="flex items-center gap-2 font-black text-xs text-[#06452C] uppercase tracking-wider pb-1 border-b border-gray-100">
-                  <CreditCard className="w-4 h-4" />
-                  <span>Section 4: Tuition Billing & Secure Alphanumeric PIN</span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Term Tuition Rate</label>
-                    <input
-                      type="text"
-                      readOnly
-                      value={studentForm.entryClass.startsWith('JSS') ? '₦95,000 / Term' : '₦125,000 / Term'}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm bg-emerald-50 text-green-primary font-black"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Initial Payment Status</label>
-                    <select
-                      value={studentForm.feeStatus}
-                      onChange={(e) => setStudentForm({ ...studentForm, feeStatus: e.target.value })}
-                      className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-green-primary bg-[#FAFCFA] font-bold"
-                    >
-                      <option value="Unpaid">Unpaid (Awaiting Bank Transfer)</option>
-                      <option value="Pending">Pending Bursar Verification</option>
-                      <option value="Approved">Fully Paid & Approved</option>
-                    </select>
-                  </div>
-
-                  {/* Random Alphanumeric PIN Box with Regenerate Button */}
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1 flex items-center justify-between">
-                      <span className="flex items-center gap-1">
-                        <KeyRound className="w-3.5 h-3.5 text-green-primary" />
-                        Random Student PIN (Alphanumeric) *
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setStudentForm({ ...studentForm, portalPin: generateRandomPin() })}
-                        className="text-[10px] text-green-primary hover:underline font-extrabold flex items-center gap-0.5"
-                      >
-                        <RefreshCw className="w-2.5 h-2.5" />
-                        <span>Re-roll PIN</span>
-                      </button>
-                    </label>
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        required
-                        value={studentForm.portalPin}
-                        onChange={(e) => setStudentForm({ ...studentForm, portalPin: e.target.value.toUpperCase() })}
-                        className="w-full p-3 rounded-xl border-2 border-emerald-300 text-sm bg-emerald-50/50 text-[#06452C] font-mono font-black tracking-widest uppercase focus:outline-none focus:border-green-primary"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleCopyPin(studentForm.portalPin)}
-                        className="px-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center transition-colors"
-                        title="Copy PIN"
-                      >
-                        {copiedPin ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4 text-gray-600" />}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-4 border-t border-gray-200 flex flex-col sm:flex-row justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={resetForm}
-                  className="px-6 py-3.5 rounded-2xl border border-gray-300 text-[#1B2521] text-xs font-bold hover:bg-gray-50 cursor-pointer"
-                >
-                  Clear Form
-                </button>
-                <button
-                  type="submit"
-                  disabled={isEnrollingStudent}
-                  className="px-6 sm:px-8 py-3.5 rounded-2xl bg-[#06452C] hover:bg-[#0B5D3B] text-white text-xs font-black transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-75 cursor-pointer active:scale-95"
-                >
-                  {isEnrollingStudent ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin text-white" />
-                      <span>Enrolling Student & Issuing Slip...</span>
-                    </>
-                  ) : (
-                    <>
-                      <UserPlus className="w-4 h-4" />
-                      <span>Enroll Student & Issue Admission Slip →</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
+            <StudentEnrollmentWizard
+              studentForm={studentForm}
+              setStudentForm={setStudentForm}
+              selectedApplicationForReview={selectedApplicationForReview}
+              nigerianStates={nigerianStates}
+              generateRandomPin={generateRandomPin}
+              handleCopyPin={handleCopyPin}
+              copiedPin={copiedPin}
+              isEnrollingStudent={isEnrollingStudent}
+              onSubmit={handleStudentSubmit}
+              onClearForm={resetForm}
+            />
           )}
         </div>
       )}

@@ -9,7 +9,7 @@ import {
 import OfficialReportCardModal from './OfficialReportCardModal';
 import SuccessModal from './SuccessModal';
 import PortalShell from './PortalShell';
-import { StatusBadge, SearchInput, EmptyState } from './PortalUI';
+import { StatusBadge, SearchInput, EmptyState, RowActionMenu } from './PortalUI';
 
 // Helper for flexible, whitespace/hyphen-agnostic class matching (handles 'SSS 3A', 'SSS 3 - Arm A', 'SSS 3A (Science)', etc.)
 const normalizeClassName = (str) => (str || '').toString().toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -1253,30 +1253,26 @@ export default function TeacherDashboard({
                               )}
 
                               {/* Row Actions */}
-                              <td className="p-3.5 whitespace-nowrap text-right sticky right-0 bg-white z-10 shadow-xs">
-                                <div className="inline-flex items-center gap-1.5">
-                                  {isThirdTerm && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleOpenCollatePastModal(student)}
-                                      className="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-950 font-black text-[10px] border border-amber-200 transition-all cursor-pointer"
-                                      title="Input or adjust 1st and 2nd term baseline scores"
-                                    >
-                                      Collate Past Terms
-                                    </button>
-                                  )}
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setReportStudent(student);
-                                      setShowReportModal(true);
-                                    }}
-                                    className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-green-primary font-black text-[10px] border border-emerald-200 transition-all cursor-pointer flex items-center gap-1"
-                                  >
-                                    <Printer className="w-3 h-3" />
-                                    <span>Report</span>
-                                  </button>
-                                </div>
+                              <td className="p-3 whitespace-nowrap text-right sticky right-0 bg-white z-10">
+                                <RowActionMenu
+                                  ariaLabel={`Actions for ${student.name}`}
+                                  items={[
+                                    isThirdTerm && {
+                                      label: 'Collate Past Terms',
+                                      icon: Calculator,
+                                      tone: 'brand',
+                                      onClick: () => handleOpenCollatePastModal(student),
+                                    },
+                                    {
+                                      label: 'View Report Sheet',
+                                      icon: Printer,
+                                      onClick: () => {
+                                        setReportStudent(student);
+                                        setShowReportModal(true);
+                                      },
+                                    },
+                                  ]}
+                                />
                               </td>
                             </tr>
                           );

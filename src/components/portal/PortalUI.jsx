@@ -1,5 +1,5 @@
-import React from 'react';
-import { Search, X } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { Search, X, MoreHorizontal, Loader2 } from 'lucide-react';
 
 export function SurfaceCard({ children, className = '', noPadding = false }) {
   return (
@@ -156,6 +156,133 @@ export function EmptyState({ icon: Icon, title, description, action }) {
         </p>
       )}
       {action && <div className="pt-2">{action}</div>}
+    </div>
+  );
+}
+
+export function RowActionMenu({
+  items = [],
+  disabled = false,
+  loading = false,
+  ariaLabel = 'Row actions',
+}) {
+  const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState({ top: 0, right: 16 });
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
+
+  const visibleItems = items.filter(Boolean);
+
+  const updatePosition = () => {
+    if (!triggerRef.current) return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const estimatedHeight = visibleItems.length * 40 + 16;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUpward = spaceBelow < estimatedHeight + 16 && rect.top > estimatedHeight;
+    const top = openUpward
+      ? Math.max(12, rect.top - estimatedHeight - 6)
+      : Math.min(window.innerHeight - estimatedHeight - 12, rect.bottom + 6);
+    const right = Math.max(12, window.innerWidth - rect.right);
+    setCoords({ top, right });
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (e) => {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(e.target) &&
+        triggerRef.current &&
+        !triggerRef.current.contains(e.target)
+      ) {
+        setOpen(false);
+      }
+    };
+    const handleKey = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    const handleScroll = () => setOpen(false);
+
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    window.addEventListener('scroll', handleScroll, true);
+    window.addEventListener('resize', handleScroll);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+      window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('resize', handleScroll);
+    };
+  }, [open]);
+
+  if (visibleItems.length === 0) return null;
+
+  const handleToggle = (e) => {
+    e.stopPropagation();
+    if (disabled || loading) return;
+    if (!open) updatePosition();
+    setOpen((prev) => !prev);
+  };
+
+  return (
+    <div className="inline-block relative">
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={handleToggle}
+        disabled={disabled || loading}
+        aria-label={ariaLabel}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        className={`w-8 h-8 rounded-lg inline-flex items-center justify-center border transition-colors cursor-pointer disabled:opacity-50 ${
+          open
+            ? 'bg-[#EAF5EF] border-[#06452C]/30 text-[#06452C]'
+            : 'bg-white border-[#E4EAE7] text-[#45534D] hover:bg-[#F2F6F4] hover:text-[#18221D]'
+        }`}
+      >
+        {loading ? (
+          <Loader2 className="w-4 h-4 animate-spin text-[#06452C]" />
+        ) : (
+          <MoreHorizontal className="w-4 h-4" />
+        )}
+      </button>
+
+      {open && (
+        <div
+          ref={menuRef}
+          role="menu"
+          style={{ top: `${coords.top}px`, right: `${coords.right}px` }}
+          className="fixed z-[80] min-w-[200px] bg-white rounded-xl border border-[#E4EAE7] shadow-lg p-1.5 text-left"
+        >
+          {visibleItems.map((item, idx) => {
+            const Icon = item.icon;
+            const toneClass =
+              item.tone === 'danger'
+                ? 'text-red-700 hover:bg-red-50'
+                : item.tone === 'brand'
+                ? 'text-[#06452C] font-bold hover:bg-[#EAF5EF]'
+                : 'text-[#18221D] hover:bg-[#F2F6F4]';
+
+            return (
+              <button
+                key={idx}
+                type="button"
+                role="menuitem"
+                disabled={item.disabled}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpen(false);
+                  item.onClick?.();
+                }}
+                className={`w-full px-3 py-2 rounded-lg text-[13px] transition-colors flex items-center gap-2.5 cursor-pointer disabled:opacity-50 ${toneClass}`}
+              >
+                {Icon && <Icon className="w-4 h-4 flex-shrink-0" />}
+                <span className="truncate">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

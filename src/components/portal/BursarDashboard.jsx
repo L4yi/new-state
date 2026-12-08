@@ -4,7 +4,7 @@ import {
 } from 'lucide-react';
 import SuccessModal from './SuccessModal';
 import PortalShell from './PortalShell';
-import { MetricCard, StatusBadge, SearchInput, EmptyState } from './PortalUI';
+import { MetricCard, StatusBadge, SearchInput, EmptyState, RowActionMenu } from './PortalUI';
 
 const defaultFeePayments = [
   {
@@ -300,7 +300,7 @@ export default function BursarDashboard({ data, onApprovePayment, onRejectPaymen
                   <th className="py-3 px-4 font-bold">Bank Reference</th>
                   <th className="py-3 px-4 font-bold whitespace-nowrap">Date</th>
                   <th className="py-3 px-4 font-bold whitespace-nowrap">Status</th>
-                  <th className="py-3 px-5 font-bold text-right whitespace-nowrap">Action</th>
+                  <th className="py-3 px-5 w-14 font-bold text-right whitespace-nowrap"><span className="sr-only">Action</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EDF1EF] tabular-nums">
@@ -342,26 +342,24 @@ export default function BursarDashboard({ data, onApprovePayment, onRejectPaymen
                         </td>
                         <td className="py-3.5 px-5 text-right whitespace-nowrap">
                           {p.status === 'Pending' ? (
-                            <div className="inline-flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => handleApprove(p)}
-                                disabled={isApproving || isRejecting}
-                                className="px-3 py-1.5 bg-[#06452C] hover:bg-[#0B5D3B] text-white text-[12px] font-bold rounded-lg transition-colors inline-flex items-center gap-1 disabled:opacity-60 cursor-pointer"
-                              >
-                                {isApproving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
-                                <span>Approve</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleReject(p)}
-                                disabled={isApproving || isRejecting}
-                                className="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 text-[12px] font-bold rounded-lg transition-colors inline-flex items-center gap-1 disabled:opacity-60 cursor-pointer"
-                              >
-                                {isRejecting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <X className="w-3.5 h-3.5" />}
-                                <span>Decline</span>
-                              </button>
-                            </div>
+                            <RowActionMenu
+                              loading={isApproving || isRejecting}
+                              ariaLabel={`Actions for ${p.studentName}`}
+                              items={[
+                                {
+                                  label: 'Approve & Clear Fee',
+                                  icon: Check,
+                                  tone: 'brand',
+                                  onClick: () => handleApprove(p),
+                                },
+                                {
+                                  label: 'Decline Receipt',
+                                  icon: X,
+                                  tone: 'danger',
+                                  onClick: () => handleReject(p),
+                                },
+                              ]}
+                            />
                           ) : (
                             <span className="text-[12px] text-[#6E7C76]">Finalized</span>
                           )}
