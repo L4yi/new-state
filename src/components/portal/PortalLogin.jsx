@@ -90,20 +90,20 @@ export default function PortalLogin({
       />
 
       {/* Minimal Header */}
-      <header className="relative z-10 max-w-6xl w-full mx-auto px-5 sm:px-8 pt-[max(env(safe-area-inset-top),1rem)] pb-4 flex justify-between items-center">
+      <header className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-8 pt-[max(env(safe-area-inset-top),0.875rem)] pb-3 flex justify-between items-center gap-2">
         <button
           type="button"
           onClick={onNavigateHome}
-          className="flex items-center gap-3 text-left focus:outline-none group cursor-pointer"
+          className="flex items-center gap-2.5 text-left focus:outline-none group cursor-pointer min-w-0"
         >
-          <div className="w-9 h-9 bg-white rounded-xl p-1.5 flex items-center justify-center flex-shrink-0">
+          <div className="w-8 h-8 sm:w-9 sm:h-9 bg-white rounded-xl p-1.5 flex items-center justify-center flex-shrink-0">
             <img src="/school-logo.png" alt="New State High School" className="w-full h-full object-contain" />
           </div>
-          <div>
-            <div className="font-bold text-[15px] tracking-tight text-white leading-tight">
+          <div className="min-w-0">
+            <div className="font-bold text-[14px] sm:text-[15px] tracking-tight text-white leading-tight truncate">
               New State High School
             </div>
-            <div className="text-[12px] text-white/65 leading-tight">
+            <div className="text-[11px] sm:text-[12px] text-white/65 leading-tight truncate">
               School Management Portal
             </div>
           </div>
@@ -112,19 +112,19 @@ export default function PortalLogin({
         <button
           type="button"
           onClick={onNavigateHome}
-          className="px-3.5 py-2 rounded-xl text-[13px] font-bold text-white/90 bg-white/10 hover:bg-white/15 transition-colors flex items-center gap-1.5 cursor-pointer"
+          className="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[12px] sm:text-[13px] font-bold text-white/90 bg-white/10 hover:bg-white/15 transition-colors flex items-center gap-1.5 cursor-pointer flex-shrink-0"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           <span className="hidden sm:inline">Main Website</span>
           <span className="sm:hidden">Home</span>
         </button>
       </header>
 
       {/* Single-Page Unified Sign-In Card */}
-      <main className="relative z-10 flex-grow flex items-center justify-center px-4 py-8">
-        <div className="w-full max-w-[420px] bg-white rounded-2xl p-7 sm:p-8 text-[#18221D] shadow-xl">
-          <div className="mb-7">
-            <h1 className="text-[22px] font-bold tracking-tight text-[#18221D]">
+      <main className="relative z-10 flex-grow flex items-center justify-center px-3.5 sm:px-4 py-4 sm:py-8">
+        <div className="w-full max-w-[420px] bg-white rounded-2xl p-5 sm:p-8 text-[#18221D] shadow-xl">
+          <div className="mb-5 sm:mb-7">
+            <h1 className="text-[20px] sm:text-[22px] font-bold tracking-tight text-[#18221D]">
               Sign in to Portal
             </h1>
             <p className="text-[13px] text-[#5C6963] mt-1">

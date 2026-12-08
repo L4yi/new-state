@@ -16,12 +16,14 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
-/* Prevent iOS Safari from auto-zooming into input fields on mobile */
+/* Prevent iOS Safari from auto-zooming into text inputs on mobile without distorting compact selects */
 @media screen and (max-width: 768px) {
   input,
-  select,
   textarea {
     font-size: 16px !important;
+  }
+  select {
+    font-size: 14px !important;
   }
 }
 

@@ -170,7 +170,7 @@ export default function PortalShell({
   );
 
   return (
-    <div className="min-h-screen bg-[#F5F7F6] text-[#18221D] flex font-sans">
+    <div className="min-h-screen bg-[#F5F7F6] text-[#18221D] flex font-sans overflow-x-clip">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:flex-col w-64 flex-shrink-0 border-r border-[#E4EAE7] bg-white sticky top-0 h-screen print:hidden">
         {renderSidebarContent()}
@@ -180,42 +180,42 @@ export default function PortalShell({
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex print:hidden">
           <div
-            className="fixed inset-0 bg-black/35 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-black/40 backdrop-blur-[1px]"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative z-10 w-72 max-w-[82vw] h-full bg-white shadow-xl">
+          <div className="relative z-10 w-[280px] max-w-[84vw] h-full bg-white shadow-xl">
             {renderSidebarContent()}
           </div>
         </div>
       )}
 
       {/* Main Column */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 flex flex-col overflow-x-clip">
         {/* Single Slim Top Header */}
-        <header className="h-16 bg-white/95 backdrop-blur-xs border-b border-[#E4EAE7] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 sticky top-0 z-30 print:hidden">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="min-h-14 sm:h-16 bg-white/95 backdrop-blur-xs border-b border-[#E4EAE7] px-3 sm:px-6 lg:px-8 pt-[env(safe-area-inset-top)] flex items-center justify-between gap-2 sm:gap-3 sticky top-0 z-30 print:hidden">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 py-2">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 -ml-1.5 rounded-xl text-[#36443E] hover:bg-[#F2F6F4] cursor-pointer"
+              className="lg:hidden p-2 -ml-1 rounded-xl text-[#36443E] hover:bg-[#F2F6F4] active:bg-[#E8EEEB] cursor-pointer flex-shrink-0"
               aria-label="Open navigation menu"
             >
               <Menu className="w-5 h-5" />
             </button>
 
             <div className="min-w-0">
-              <h1 className="text-[16px] sm:text-[18px] font-bold text-[#18221D] truncate leading-tight">
+              <h1 className="text-[15px] sm:text-[18px] font-bold text-[#18221D] truncate leading-tight">
                 {pageTitle || 'Dashboard'}
               </h1>
               {pageSubtitle && (
-                <p className="text-[12px] text-[#5C6963] truncate leading-tight hidden sm:block">
+                <p className="text-[11px] sm:text-[12px] text-[#5C6963] truncate leading-tight">
                   {pageSubtitle}
                 </p>
               )}
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">
             {topBarActions && (
               <div className="hidden md:flex items-center gap-2">{topBarActions}</div>
             )}
@@ -236,7 +236,7 @@ export default function PortalShell({
               </button>
 
               {noticesOpen && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl border border-[#E4EAE7] shadow-lg p-4 z-50">
+                <div className="fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 bg-white rounded-2xl border border-[#E4EAE7] shadow-lg p-4 z-50">
                   <div className="flex items-center justify-between pb-3 border-b border-[#EDF1EF]">
                     <span className="text-[14px] font-bold text-[#18221D] flex items-center gap-2">
                       <Megaphone className="w-4 h-4 text-[#06452C]" />
@@ -277,7 +277,7 @@ export default function PortalShell({
             </div>
 
             {/* User Identity */}
-            <div className="flex items-center gap-2.5 pl-2 border-l border-[#E8EEEB]">
+            <div className="flex items-center gap-2 pl-1.5 sm:pl-2 border-l border-[#E8EEEB]">
               <div className="w-8 h-8 rounded-xl bg-[#06452C] text-white text-[12px] font-bold flex items-center justify-center flex-shrink-0">
                 {getCleanInitials(displayName)}
               </div>
@@ -293,15 +293,15 @@ export default function PortalShell({
           </div>
         </header>
 
-        {/* Mobile Top Bar Actions Slot (when present on small screens) */}
+        {/* Mobile Top Bar Actions Slot */}
         {topBarActions && (
-          <div className="md:hidden bg-white border-b border-[#E4EAE7] px-4 py-2.5 flex flex-wrap items-center gap-2 print:hidden">
+          <div className="md:hidden bg-white border-b border-[#E4EAE7] px-3 py-2 print:hidden">
             {topBarActions}
           </div>
         )}
 
         {/* Workspace Content */}
-        <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <main className="flex-1 w-full max-w-[1360px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-[max(env(safe-area-inset-bottom),1.5rem)]">
           {children}
         </main>
       </div>

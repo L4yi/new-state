@@ -1217,7 +1217,7 @@ export default function AdminDashboard({
       pageTitle={activeAdminMeta.title}
       pageSubtitle={activeAdminMeta.subtitle}
       topBarActions={
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="grid grid-cols-[1fr_1fr_auto] md:flex items-center gap-1.5 w-full md:w-auto">
           <select
             value={sessionForm.currentSession}
             onChange={async (e) => {
@@ -1234,7 +1234,7 @@ export default function AdminDashboard({
               setSessionFeedback(`Academic Session switched to ${val} school-wide.`);
               setTimeout(() => setSessionFeedback(''), 4000);
             }}
-            className="h-9 px-2.5 rounded-xl border border-[#D4DDD8] bg-[#F8FAF9] text-[12px] font-bold text-[#18221D] focus:outline-none focus:border-[#06452C] cursor-pointer"
+            className="min-w-0 w-full md:w-auto h-9 px-2 sm:px-2.5 rounded-xl border border-[#D4DDD8] bg-[#F8FAF9] text-[12px] font-bold text-[#18221D] focus:outline-none focus:border-[#06452C] cursor-pointer"
             title="Select Academic School Year"
           >
             {(Array.isArray(availableSessions) ? availableSessions : defaultAvailableSessions).map((sess) => (
@@ -1257,7 +1257,7 @@ export default function AdminDashboard({
               setSessionFeedback(`Active term set to ${val} school-wide.`);
               setTimeout(() => setSessionFeedback(''), 4000);
             }}
-            className="h-9 px-2.5 rounded-xl border border-[#D4DDD8] bg-[#F8FAF9] text-[12px] font-bold text-[#18221D] focus:outline-none focus:border-[#06452C] cursor-pointer"
+            className="min-w-0 w-full md:w-auto h-9 px-2 sm:px-2.5 rounded-xl border border-[#D4DDD8] bg-[#F8FAF9] text-[12px] font-bold text-[#18221D] focus:outline-none focus:border-[#06452C] cursor-pointer"
             title="Select Active Term"
           >
             <option value="1st Term">1st Term</option>
@@ -1269,10 +1269,11 @@ export default function AdminDashboard({
             type="button"
             onClick={() => setShowNewSessionModal(true)}
             title="Create new academic year"
-            className="h-9 px-3 rounded-xl bg-[#06452C] hover:bg-[#0B5D3B] text-white text-[12px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer"
+            className="h-9 px-2.5 sm:px-3 rounded-xl bg-[#06452C] hover:bg-[#0B5D3B] text-white text-[12px] font-bold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>New Year</span>
+            <Plus className="w-3.5 h-3.5 flex-shrink-0" />
+            <span className="hidden sm:inline">New Year</span>
+            <span className="sm:hidden">Year</span>
           </button>
         </div>
       }
@@ -2572,116 +2573,118 @@ export default function AdminDashboard({
       {activeAdminTab === 'staff' && (
         <div className="space-y-5">
           {/* Top Console Header & Metrics Bar */}
-          <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+          <div className="bg-white rounded-xl p-4 sm:p-6 border border-[#E4EAE7] space-y-4">
+            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3.5">
               <div>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h3 className="font-black text-xl text-[#1B2521]">Academic Staff & Workload Allocation Console</h3>
-                  <span className="px-3 py-1 rounded-full bg-emerald-100 text-[#06452C] text-xs font-black border border-emerald-300">
-                    {data?.sessionInfo?.currentTerm || '3rd Term'} · {data?.sessionInfo?.currentSession || '2025/2026'}
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-bold text-[17px] sm:text-[19px] text-[#18221D]">Staff & Workload Allocation</h3>
+                  <span className="px-2.5 py-0.5 rounded-lg bg-[#EAF5EF] text-[#06452C] text-[12px] font-bold whitespace-nowrap">
+                    {data?.sessionInfo?.currentTerm || '3rd Term'} · {data?.sessionInfo?.currentSession || '2026/2027'}
                   </span>
                 </div>
-                <p className="text-xs text-gray-500 mt-1">
-                  Centrally assign Class Teachers (Form Masters), allocate subjects to specialist educators, and dispatch workloads to the cloud database.
+                <p className="text-[12px] sm:text-[13px] text-[#5C6963] mt-1">
+                  Assign Form Masters and allocate subjects per term directly to MongoDB.
                 </p>
               </div>
 
               {/* Console Action Buttons */}
-              <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+              <div className="grid grid-cols-3 sm:flex items-center gap-2 w-full lg:w-auto">
                 <button
                   type="button"
                   onClick={handleClonePreviousTermAllocations}
-                  className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold text-xs flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
-                  title="Copy and dispatch all previous teacher allocations to current term"
+                  className="px-2.5 sm:px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold text-[12px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                  title="Copy previous term allocations to current term"
                 >
-                  <Copy className="w-3.5 h-3.5 text-amber-700" />
-                  <span>Clone Previous Term</span>
+                  <Copy className="w-3.5 h-3.5 text-amber-700 flex-shrink-0" />
+                  <span className="hidden sm:inline">Clone Previous Term</span>
+                  <span className="sm:hidden">Clone</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handlePrintStaffAllocations}
-                  className="px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+                  className="px-2.5 sm:px-3.5 py-2 rounded-xl bg-[#F2F6F4] hover:bg-[#E6ECE9] text-[#18221D] font-bold text-[12px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                   title="Print official Staff Allocation Schedule"
                 >
-                  <Printer className="w-3.5 h-3.5 text-gray-600" />
-                  <span>Print Schedule</span>
+                  <Printer className="w-3.5 h-3.5 text-[#45534D] flex-shrink-0" />
+                  <span className="hidden sm:inline">Print Schedule</span>
+                  <span className="sm:hidden">Print</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setShowAddStaffModal(true)}
-                  className="px-4 py-2 rounded-xl bg-green-primary hover:bg-green-dark text-white font-black text-xs transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
+                  className="px-3 sm:px-4 py-2 rounded-xl bg-[#06452C] hover:bg-[#0B5D3B] text-white font-bold text-[12px] transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  <Plus className="w-4 h-4" />
+                  <Plus className="w-3.5 h-3.5 flex-shrink-0" />
                   <span>Add Teacher</span>
                 </button>
               </div>
             </div>
 
             {/* Quick Metrics Strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-gray-100 text-xs">
-              <div className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-100">
-                <span className="text-[11px] font-bold text-emerald-800 uppercase tracking-wider block">Total Academic Faculty</span>
-                <span className="text-lg font-black text-[#06452C]">{staffList.length} Teachers</span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 pt-2 border-t border-[#EDF1EF]">
+              <div className="p-3 rounded-xl bg-[#F8FAF9] border border-[#E8EEEB]">
+                <span className="text-[12px] text-[#5C6963] block">Faculty</span>
+                <span className="text-[16px] sm:text-[18px] font-bold text-[#06452C]">{staffList.length} Teachers</span>
               </div>
-              <div className="p-3 rounded-2xl bg-blue-50/70 border border-blue-100">
-                <span className="text-[11px] font-bold text-blue-800 uppercase tracking-wider block">Form Masters Assigned</span>
-                <span className="text-lg font-black text-blue-950">
-                  {SCHOOL_CLASS_ARMS.filter(c => staffList.some(st => st.classAssigned === c.name)).length} / {SCHOOL_CLASS_ARMS.length} Classes
+              <div className="p-3 rounded-xl bg-[#F8FAF9] border border-[#E8EEEB]">
+                <span className="text-[12px] text-[#5C6963] block">Form Masters</span>
+                <span className="text-[16px] sm:text-[18px] font-bold text-[#18221D]">
+                  {SCHOOL_CLASS_ARMS.filter(c => staffList.some(st => st.classAssigned === c.name)).length} / {SCHOOL_CLASS_ARMS.length}
                 </span>
               </div>
-              <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-100">
-                <span className="text-[11px] font-bold text-amber-800 uppercase tracking-wider block">Vacant Form Classes</span>
-                <span className="text-lg font-black text-amber-950">
+              <div className="p-3 rounded-xl bg-[#F8FAF9] border border-[#E8EEEB]">
+                <span className="text-[12px] text-[#5C6963] block">Vacant Classes</span>
+                <span className="text-[16px] sm:text-[18px] font-bold text-amber-800">
                   {SCHOOL_CLASS_ARMS.length - SCHOOL_CLASS_ARMS.filter(c => staffList.some(st => st.classAssigned === c.name)).length} Classes
                 </span>
               </div>
-              <div className="p-3 rounded-2xl bg-purple-50/70 border border-purple-100">
-                <span className="text-[11px] font-bold text-purple-800 uppercase tracking-wider block">Active Curriculum Subjects</span>
-                <span className="text-lg font-black text-purple-950">{ALL_CURRICULUM_SUBJECTS.length} Subjects</span>
+              <div className="p-3 rounded-xl bg-[#F8FAF9] border border-[#E8EEEB]">
+                <span className="text-[12px] text-[#5C6963] block">Subjects</span>
+                <span className="text-[16px] sm:text-[18px] font-bold text-[#18221D]">{ALL_CURRICULUM_SUBJECTS.length} Active</span>
               </div>
             </div>
 
-            {/* Sub-Tab Navigation Bar */}
-            <div className="flex border-b border-gray-200 gap-2 pt-2">
+            {/* Sub-Tab Navigation Bar (Horizontally Scrollable on Mobile) */}
+            <div className="flex overflow-x-auto scrollbar-none border-b border-[#E4EAE7] gap-2 pt-1 -mx-4 px-4 sm:mx-0 sm:px-0">
               <button
                 type="button"
                 onClick={() => setStaffSubTab('class_masters')}
-                className={`pb-2.5 px-3.5 text-xs font-black border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`pb-2.5 px-3 text-[13px] font-bold border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap flex-shrink-0 ${
                   staffSubTab === 'class_masters'
-                    ? 'border-green-primary text-[#06452C]'
-                    : 'border-transparent text-gray-500 hover:text-gray-800'
+                    ? 'border-[#06452C] text-[#06452C]'
+                    : 'border-transparent text-[#5C6963] hover:text-[#18221D]'
                 }`}
               >
                 <School className="w-4 h-4" />
-                <span>1. Class Form Master Matrix</span>
+                <span>Form Master Matrix</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setStaffSubTab('subject_specialists')}
-                className={`pb-2.5 px-3.5 text-xs font-black border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`pb-2.5 px-3 text-[13px] font-bold border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap flex-shrink-0 ${
                   staffSubTab === 'subject_specialists'
-                    ? 'border-green-primary text-[#06452C]'
-                    : 'border-transparent text-gray-500 hover:text-gray-800'
+                    ? 'border-[#06452C] text-[#06452C]'
+                    : 'border-transparent text-[#5C6963] hover:text-[#18221D]'
                 }`}
               >
                 <BookOpen className="w-4 h-4" />
-                <span>2. Subject Specialist Allocations</span>
+                <span>Subject Allocations</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setStaffSubTab('directory')}
-                className={`pb-2.5 px-3.5 text-xs font-black border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`pb-2.5 px-3 text-[13px] font-bold border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap flex-shrink-0 ${
                   staffSubTab === 'directory'
-                    ? 'border-green-primary text-[#06452C]'
-                    : 'border-transparent text-gray-500 hover:text-gray-800'
+                    ? 'border-[#06452C] text-[#06452C]'
+                    : 'border-transparent text-[#5C6963] hover:text-[#18221D]'
                 }`}
               >
                 <Users className="w-4 h-4" />
-                <span>3. Staff Directory & Credentials</span>
+                <span>Staff Directory</span>
               </button>
             </div>
           </div>

@@ -20,9 +20,18 @@ export const getCleanInitials = (name) => {
   return `${words[0][0]}${words[1][0]}`.toUpperCase();
 };
 
+const normalizeTermLabel = (term) => {
+  const t = String(term || '').trim().toLowerCase();
+  if (t.startsWith('1') || t.includes('first')) return '1st Term';
+  if (t.startsWith('2') || t.includes('second')) return '2nd Term';
+  return '3rd Term';
+};
+
 export default function StudentDashboard({ data, onUploadReceipt, currentStudentId, currentUser, shellProps }) {
-  const activeSchoolSession = data?.sessionInfo?.currentSession || '2026/2027';
-  const activeSchoolTerm = data?.sessionInfo?.currentTerm || '3rd Term';
+  const activeSchoolSession = (data?.sessionInfo?.currentSession || '2026/2027')
+    .replace(/\s*Academic Session/gi, '')
+    .trim();
+  const activeSchoolTerm = normalizeTermLabel(data?.sessionInfo?.currentTerm || '3rd Term');
 
   const [activeTab, setActiveTab] = useState('results');
   const [resultViewMode, setResultViewMode] = useState('cards'); // 'cards' | 'table'
@@ -32,6 +41,12 @@ export default function StudentDashboard({ data, onUploadReceipt, currentStudent
   const [selectedTermArchive, setSelectedTermArchive] = useState(activeSchoolTerm);
   const [selectedTimetableDay, setSelectedTimetableDay] = useState('All');
   const [showPrintTimetable, setShowPrintTimetable] = useState(false);
+
+  // Sync default archive selectors when live sessionInfo finishes loading
+  useEffect(() => {
+    setSelectedSessionArchive(activeSchoolSession);
+    setSelectedTermArchive(activeSchoolTerm);
+  }, [activeSchoolSession, activeSchoolTerm]);
 
   // Lock body scroll when any modal is open
   useEffect(() => {
@@ -264,9 +279,9 @@ export default function StudentDashboard({ data, onUploadReceipt, currentStudent
       pageTitle={activeNavItem?.label || 'Student Portal'}
       pageSubtitle={`${student?.id || currentStudentId} · ${student?.class || 'SSS 3'} · ${student?.house || 'Red House'}`}
       topBarActions={
-        <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between md:justify-end gap-2 w-full md:w-auto">
           <span
-            className={`px-2.5 py-1 rounded-lg text-[12px] font-bold ${
+            className={`px-2.5 py-1 rounded-lg text-[12px] font-bold whitespace-nowrap ${
               student.feeStatus === 'Approved'
                 ? 'bg-[#EAF5EF] text-[#06452C]'
                 : 'bg-amber-50 text-amber-800'
@@ -277,9 +292,9 @@ export default function StudentDashboard({ data, onUploadReceipt, currentStudent
           <button
             type="button"
             onClick={() => setShowReportModal(true)}
-            className="px-3.5 py-2 rounded-xl text-[13px] font-bold text-white bg-[#06452C] hover:bg-[#0B5D3B] transition-colors flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[12px] sm:text-[13px] font-bold text-white bg-[#06452C] hover:bg-[#0B5D3B] transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <Award className="w-4 h-4" />
+            <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             <span>Report Card</span>
           </button>
         </div>
@@ -296,61 +311,65 @@ export default function StudentDashboard({ data, onUploadReceipt, currentStudent
 
       {/* 1. Results Tab */}
       {activeTab === 'results' && (
-        <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm space-y-6">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-extrabold text-lg text-[#1B2521]">Academic Report Card — {selectedTermArchive}</h3>
+        <div className="bg-white rounded-xl p-4 sm:p-6 border border-[#E4EAE7] space-y-5">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3.5">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-bold text-[17px] sm:text-[19px] text-[#18221D] leading-snug">
+                  Academic Report Card · {selectedTermArchive}
+                </h3>
                 {selectedSessionArchive !== activeSchoolSession && (
-                  <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black">
-                    Archive Session Record
+                  <span className="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-800 text-[11px] font-bold whitespace-nowrap">
+                    Archive Record
                   </span>
                 )}
               </div>
-              <p className="text-xs text-gray-500">
-                {selectedSessionArchive.replace(/\s*Academic Session/gi, '')} Academic Session · Academic Level: <strong className="text-green-primary">{displayedClass}</strong>
+              <p className="text-[12px] sm:text-[13px] text-[#5C6963] mt-0.5">
+                {selectedSessionArchive} Session · <strong className="text-[#06452C]">{displayedClass}</strong>
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="grid grid-cols-[1fr_auto] sm:flex items-center gap-2 w-full sm:w-auto flex-shrink-0">
               <button
+                type="button"
                 onClick={() => setShowReportModal(true)}
-                className="px-4 py-2 rounded-xl text-xs font-extrabold text-white bg-green-primary hover:bg-green-dark transition-all flex items-center gap-1.5 shadow-sm"
+                className="px-3.5 py-2.5 sm:py-2 rounded-xl text-[13px] font-bold text-white bg-[#06452C] hover:bg-[#0B5D3B] transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
-                <Award className="w-3.5 h-3.5 text-emerald-300" />
-                <span>View Official PDF Report Sheet</span>
+                <Award className="w-4 h-4 flex-shrink-0" />
+                <span>Official PDF Report</span>
               </button>
               <button
+                type="button"
                 onClick={() => setShowReportModal(true)}
-                className="px-3.5 py-2 rounded-xl text-xs font-bold text-green-primary bg-green-light border border-green-primary/20 hover:bg-emerald-100 flex items-center gap-1.5"
+                className="px-3.5 py-2.5 sm:py-2 rounded-xl text-[13px] font-bold text-[#06452C] bg-[#EAF5EF] hover:bg-[#DCEEE4] flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
-                <Printer className="w-3.5 h-3.5" />
+                <Printer className="w-4 h-4 flex-shrink-0" />
                 <span>Print</span>
               </button>
             </div>
           </div>
 
-          {/* Academic Session & Term Archive Selector Bar */}
-          <div className="p-4 rounded-2xl bg-[#06452C] text-white flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 shadow-sm">
-            <div className="flex items-center gap-2 text-emerald-300 text-xs font-bold">
-              <History className="w-4 h-4 text-emerald-400" />
-              <span>Select Academic School Year & Term:</span>
+          {/* Academic Session & Term Selector */}
+          <div className="p-3.5 sm:p-4 rounded-xl bg-[#F5F7F6] border border-[#E4EAE7] space-y-2.5">
+            <div className="flex items-center gap-2 text-[#45534D] text-[12px] font-bold">
+              <History className="w-3.5 h-3.5 text-[#06452C]" />
+              <span>Session & Term</span>
             </div>
-            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <select
                 value={selectedSessionArchive}
                 onChange={(e) => setSelectedSessionArchive(e.target.value)}
-                className="px-3 py-1.5 rounded-xl border border-emerald-500 bg-emerald-950 text-xs font-black text-white focus:outline-none focus:ring-2 focus:ring-emerald-400 cursor-pointer"
+                className="w-full h-10 px-3 rounded-xl border border-[#D4DDD8] bg-white text-[13px] font-bold text-[#18221D] focus:outline-none focus:border-[#06452C] cursor-pointer"
               >
                 <option value="2026/2027">2026/2027 Session</option>
-                <option value="2025/2026">2025/2026 Session (Current)</option>
-                <option value="2024/2025">2024/2025 Session (Former)</option>
+                <option value="2025/2026">2025/2026 Session</option>
+                <option value="2024/2025">2024/2025 Session (Archive)</option>
                 <option value="2023/2024">2023/2024 Session (Archive)</option>
               </select>
 
               <select
                 value={selectedTermArchive}
                 onChange={(e) => setSelectedTermArchive(e.target.value)}
-                className="px-3 py-1.5 rounded-xl border border-emerald-500 bg-emerald-950 text-xs font-black text-white focus:outline-none focus:ring-2 focus:ring-emerald-400 cursor-pointer"
+                className="w-full h-10 px-3 rounded-xl border border-[#D4DDD8] bg-white text-[13px] font-bold text-[#18221D] focus:outline-none focus:border-[#06452C] cursor-pointer"
               >
                 <option value="3rd Term">3rd Term (Promotional)</option>
                 <option value="2nd Term">2nd Term (Easter)</option>
@@ -360,46 +379,46 @@ export default function StudentDashboard({ data, onUploadReceipt, currentStudent
           </div>
 
           {displayedResults.length === 0 ? (
-            <div className="p-8 sm:p-12 text-center bg-gray-50 rounded-3xl border border-gray-200 space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-green-primary flex items-center justify-center mx-auto border border-emerald-200">
-                <BarChart3 className="w-6 h-6" />
+            <div className="p-6 sm:p-10 text-center bg-[#F8FAF9] rounded-xl border border-[#E4EAE7] space-y-2.5">
+              <div className="w-10 h-10 rounded-xl bg-[#EAF5EF] text-[#06452C] flex items-center justify-center mx-auto">
+                <BarChart3 className="w-5 h-5" />
               </div>
-              <h4 className="font-extrabold text-base text-[#1B2521]">No Terminal Scores Recorded Yet</h4>
-              <p className="text-xs text-gray-500 max-w-md mx-auto leading-relaxed">
-                Continuous Assessment (CA 1, CA 2) and Examination scores for this academic term are currently pending teacher entry. Once your subject teachers input your scores in the teacher portal, your grades and terminal broadsheet will appear here.
+              <h4 className="font-bold text-[15px] text-[#18221D]">No Terminal Scores Recorded Yet</h4>
+              <p className="text-[13px] text-[#5C6963] max-w-md mx-auto leading-relaxed">
+                Continuous Assessment and Exam scores for this term are pending teacher entry. Once submitted, your grades will appear here.
               </p>
             </div>
           ) : (
             <>
               {/* View Toggle Bar */}
-              <div className="flex justify-between items-center px-1">
-                <span className="text-xs font-black text-[#1B2521] uppercase tracking-wider">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[13px] font-bold text-[#18221D] whitespace-nowrap">
                   Graded Subjects ({displayedResults.length})
                 </span>
-                <div className="bg-gray-100 p-1 rounded-xl flex items-center gap-1 border border-gray-200">
+                <div className="bg-[#F2F6F4] p-1 rounded-xl inline-flex items-center gap-1 border border-[#E4EAE7] flex-shrink-0">
                   <button
                     type="button"
                     onClick={() => setResultViewMode('cards')}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer ${
+                    className={`px-2.5 py-1.5 rounded-lg text-[12px] font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                       resultViewMode === 'cards'
-                        ? 'bg-[#06452C] text-white shadow-xs'
-                        : 'text-gray-600 hover:text-black'
+                        ? 'bg-[#06452C] text-white'
+                        : 'text-[#45534D] hover:text-[#18221D]'
                     }`}
                   >
                     <LayoutGrid className="w-3.5 h-3.5" />
-                    <span>Card View</span>
+                    <span>Cards</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setResultViewMode('table')}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer ${
+                    className={`px-2.5 py-1.5 rounded-lg text-[12px] font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                       resultViewMode === 'table'
-                        ? 'bg-[#06452C] text-white shadow-xs'
-                        : 'text-gray-600 hover:text-black'
+                        ? 'bg-[#06452C] text-white'
+                        : 'text-[#45534D] hover:text-[#18221D]'
                     }`}
                   >
                     <FileText className="w-3.5 h-3.5" />
-                    <span>Table View</span>
+                    <span>Table</span>
                   </button>
                 </div>
               </div>

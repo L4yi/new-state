@@ -1256,38 +1256,38 @@ export default function TeacherDashboard({
                   </div>
                 )}
 
-                <div className="inline-flex p-1 rounded-xl bg-[#F2F6F4] border border-[#E4EAE7] self-start lg:self-end flex-shrink-0">
+                <div className="grid grid-cols-2 lg:inline-flex p-1 rounded-xl bg-[#F2F6F4] border border-[#E4EAE7] w-full lg:w-auto flex-shrink-0 gap-1">
                   <button
                     type="button"
                     onClick={() => setScoreTabMode('entry')}
-                    className={`px-3.5 py-2 rounded-lg text-[13px] transition-colors flex items-center gap-1.5 cursor-pointer ${
+                    className={`px-3 py-2 rounded-lg text-[12px] sm:text-[13px] transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
                       scoreTabMode === 'entry'
                         ? 'bg-[#06452C] text-white font-bold'
                         : 'text-[#45534D] hover:text-[#18221D]'
                     }`}
                   >
-                    <Calculator className="w-3.5 h-3.5" />
+                    <Calculator className="w-3.5 h-3.5 flex-shrink-0" />
                     <span>Score Entry</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setScoreTabMode('saved')}
-                    className={`px-3.5 py-2 rounded-lg text-[13px] transition-colors flex items-center gap-1.5 cursor-pointer ${
+                    className={`px-3 py-2 rounded-lg text-[12px] sm:text-[13px] transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
                       scoreTabMode === 'saved'
                         ? 'bg-[#06452C] text-white font-bold'
                         : 'text-[#45534D] hover:text-[#18221D]'
                     }`}
                   >
-                    <FileText className="w-3.5 h-3.5" />
+                    <FileText className="w-3.5 h-3.5 flex-shrink-0" />
                     <span>Saved ({gradedCount}/{classFilteredStudents.length})</span>
                   </button>
                 </div>
               </div>
 
               {/* Score Entry Layout */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div className={`${scoreTabMode === 'saved' ? 'hidden' : 'lg:col-span-7'} bg-white p-5 sm:p-6 rounded-xl border border-[#E4EAE7] space-y-5`}>
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+                <div className={`${scoreTabMode === 'saved' ? 'hidden' : 'lg:col-span-7'} bg-white p-4 sm:p-6 rounded-xl border border-[#E4EAE7] space-y-5`}>
                   <div className="border-b border-[#EDF1EF] pb-3.5">
                     <h3 className="font-bold text-[17px] text-[#18221D]">Continuous Assessment & Exam Entry</h3>
                     <p className="text-[13px] text-[#5C6963] mt-0.5">
@@ -1372,10 +1372,10 @@ export default function TeacherDashboard({
                     </div>
 
                     {/* Score Fields Grid */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-1">
+                    <div className="grid grid-cols-3 gap-2 sm:gap-3.5 pt-1">
                       <div>
-                        <label className="block font-bold text-gray-700 mb-1.5">
-                          1st CA Score (Max 20) *
+                        <label className="block font-bold text-[#18221D] text-[12px] mb-1.5 whitespace-nowrap">
+                          1st CA <span className="text-[#5C6963] font-normal">(20)</span>
                         </label>
                         <input
                           type="number"
@@ -1385,14 +1385,14 @@ export default function TeacherDashboard({
                           required
                           value={scores.ca1}
                           onChange={(e) => setScores({ ...scores, ca1: e.target.value })}
-                          className="w-full p-3 rounded-xl border border-gray-200 text-sm font-extrabold focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                          placeholder="e.g. 18"
+                          className="w-full h-11 px-2.5 sm:px-3 rounded-xl border border-[#D4DDD8] text-sm font-bold focus:outline-none focus:bg-white focus:border-[#06452C] bg-[#F8FAF9]"
+                          placeholder="18"
                         />
                       </div>
 
                       <div>
-                        <label className="block font-bold text-gray-700 mb-1.5">
-                          2nd CA Score (Max 20) *
+                        <label className="block font-bold text-[#18221D] text-[12px] mb-1.5 whitespace-nowrap">
+                          2nd CA <span className="text-[#5C6963] font-normal">(20)</span>
                         </label>
                         <input
                           type="number"
@@ -1402,14 +1402,14 @@ export default function TeacherDashboard({
                           required
                           value={scores.ca2}
                           onChange={(e) => setScores({ ...scores, ca2: e.target.value })}
-                          className="w-full p-3 rounded-xl border border-gray-200 text-sm font-extrabold focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                          placeholder="e.g. 19"
+                          className="w-full h-11 px-2.5 sm:px-3 rounded-xl border border-[#D4DDD8] text-sm font-bold focus:outline-none focus:bg-white focus:border-[#06452C] bg-[#F8FAF9]"
+                          placeholder="19"
                         />
                       </div>
 
                       <div>
-                        <label className="block font-bold text-gray-700 mb-1.5">
-                          Terminal Exam (Max 60) *
+                        <label className="block font-bold text-[#18221D] text-[12px] mb-1.5 whitespace-nowrap">
+                          Exam <span className="text-[#5C6963] font-normal">(60)</span>
                         </label>
                         <input
                           type="number"
@@ -1419,8 +1419,8 @@ export default function TeacherDashboard({
                           required
                           value={scores.exam}
                           onChange={(e) => setScores({ ...scores, exam: e.target.value })}
-                          className="w-full p-3 rounded-xl border border-gray-200 text-sm font-extrabold focus:outline-none focus:border-green-primary bg-[#FAFCFA]"
-                          placeholder="e.g. 52"
+                          className="w-full h-11 px-2.5 sm:px-3 rounded-xl border border-[#D4DDD8] text-sm font-bold focus:outline-none focus:bg-white focus:border-[#06452C] bg-[#F8FAF9]"
+                          placeholder="52"
                         />
                       </div>
                     </div>
@@ -1486,36 +1486,29 @@ export default function TeacherDashboard({
       {activeTab === 'attendance' && !isClassTeacher && (
         <div className="space-y-6">
           {/* Header Controls & Filter */}
-          <div className="bg-white p-5 sm:p-6 rounded-3xl border border-gray-100 shadow-sm space-y-4">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-gray-100 pb-4">
+          <div className="bg-white p-4 sm:p-6 rounded-xl border border-[#E4EAE7] space-y-4">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-[#EDF1EF] pb-4">
               <div>
-                <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-green-primary text-[10px] font-black uppercase border border-emerald-200">
-                    Subject Attendance Register
-                  </span>
-                  <h3 className="font-extrabold text-base sm:text-lg text-[#1B2521]">
-                    Class & Period Attendance Tracker
-                  </h3>
-                </div>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  Record real-time attendance for your subject periods. Mark students Present, Absent, Late, or Excused.
+                <h3 className="font-bold text-[16px] sm:text-[18px] text-[#18221D]">
+                  Class & Period Attendance Tracker
+                </h3>
+                <p className="text-[12px] sm:text-[13px] text-[#5C6963] mt-0.5">
+                  Mark students Present, Absent, Late, or Excused for your period.
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleMarkAllAttendance('Present')}
-                  className="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-green-primary text-xs font-black border border-emerald-200 transition-all cursor-pointer flex items-center gap-1.5"
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Mark All Present</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => handleMarkAllAttendance('Present')}
+                className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-[#EAF5EF] hover:bg-[#DCEEE4] text-[#06452C] text-[13px] font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Mark All Present</span>
+              </button>
             </div>
 
             {/* Attendance Parameters Grid: Class, Subject, Date, Period */}
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 text-xs">
               <div>
                 <label className="block font-bold text-gray-700 mb-1">Target Class *</label>
                 <select

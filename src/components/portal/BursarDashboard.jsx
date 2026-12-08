@@ -174,57 +174,59 @@ export default function BursarDashboard({ data, onApprovePayment, onRejectPaymen
           </div>
         )}
 
-        {/* Clean 3-Column Summary Strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-5 rounded-xl bg-white border border-[#E4EAE7]">
-            <div className="text-[13px] text-[#5C6963]">Approved Revenue</div>
-            <div className="text-[24px] font-bold text-[#06452C] mt-1">
+        {/* Clean Responsive Summary Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+          <div className="p-3.5 sm:p-5 rounded-xl bg-white border border-[#E4EAE7]">
+            <div className="text-[12px] sm:text-[13px] text-[#5C6963]">Approved Revenue</div>
+            <div className="text-[18px] sm:text-[24px] font-bold text-[#06452C] mt-1 truncate">
               ₦{totalCollected.toLocaleString()}
             </div>
           </div>
 
-          <div className="p-5 rounded-xl bg-white border border-[#E4EAE7]">
-            <div className="text-[13px] text-[#5C6963]">Pending Approvals</div>
-            <div className="text-[24px] font-bold text-[#18221D] mt-1">
-              {pendingCount} <span className="text-[14px] font-normal text-[#5C6963]">receipts</span>
+          <div className="p-3.5 sm:p-5 rounded-xl bg-white border border-[#E4EAE7]">
+            <div className="text-[12px] sm:text-[13px] text-[#5C6963]">Pending Approvals</div>
+            <div className="text-[18px] sm:text-[24px] font-bold text-[#18221D] mt-1">
+              {pendingCount} <span className="text-[12px] sm:text-[14px] font-normal text-[#5C6963]">receipts</span>
             </div>
           </div>
 
-          <div className="p-5 rounded-xl bg-white border border-[#E4EAE7]">
-            <div className="text-[13px] text-[#5C6963]">School Bank Account</div>
-            <div className="text-[15px] font-bold text-[#18221D] mt-2">
-              {data?.sessionInfo?.bankDetails?.bankName || 'First Bank Nigeria'}
-            </div>
-            <div className="text-[13px] text-[#5C6963]">
-              {data?.sessionInfo?.bankDetails?.accountNumber || '1029384756'}
+          <div className="col-span-2 sm:col-span-1 p-3.5 sm:p-5 rounded-xl bg-white border border-[#E4EAE7] flex sm:block items-center justify-between gap-2">
+            <div className="text-[12px] sm:text-[13px] text-[#5C6963]">School Account</div>
+            <div className="text-right sm:text-left">
+              <div className="text-[13px] sm:text-[15px] font-bold text-[#18221D] sm:mt-2">
+                {data?.sessionInfo?.bankDetails?.bankName || 'First Bank Nigeria'}
+              </div>
+              <div className="text-[12px] sm:text-[13px] text-[#5C6963]">
+                {data?.sessionInfo?.bankDetails?.accountNumber || '1029384756'}
+              </div>
             </div>
           </div>
         </div>
 
         {/* Receipt Ledger */}
         <div className="bg-white rounded-xl border border-[#E4EAE7] overflow-hidden">
-          <div className="p-4 sm:p-5 border-b border-[#EDF1EF] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="relative flex-1 max-w-md">
+          <div className="p-3.5 sm:p-5 border-b border-[#EDF1EF] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="relative flex-1 sm:max-w-md">
               <Search className="w-4 h-4 text-[#6E7C76] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Search student name, admission ID, or bank reference..."
+                placeholder="Search student, ID, or reference..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full h-10 pl-10 pr-4 rounded-xl border border-[#D4DDD8] bg-[#F8FAF9] text-[13px] text-[#18221D] placeholder:text-[#8A9791] focus:outline-none focus:bg-white focus:border-[#06452C]"
               />
             </div>
 
-            <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="grid grid-cols-4 sm:flex items-center gap-1.5 w-full sm:w-auto">
               {['All', 'Pending', 'Approved', 'Declined'].map((st) => (
                 <button
                   key={st}
                   type="button"
                   onClick={() => setFilterStatus(st)}
-                  className={`px-3 py-1.5 rounded-lg text-[13px] transition-colors cursor-pointer ${
+                  className={`px-2 sm:px-3 py-1.5 rounded-lg text-[12px] sm:text-[13px] transition-colors cursor-pointer text-center whitespace-nowrap ${
                     filterStatus === st
                       ? 'bg-[#06452C] text-white font-bold'
-                      : 'text-[#45534D] hover:bg-[#F2F6F4]'
+                      : 'text-[#45534D] bg-[#F5F7F6] sm:bg-transparent hover:bg-[#F2F6F4]'
                   }`}
                 >
                   {st}
